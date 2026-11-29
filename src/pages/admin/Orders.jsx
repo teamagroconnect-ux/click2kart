@@ -391,9 +391,24 @@ export default function Orders(){
                                 )}
                               </>
                             ) : o.fulfillmentType === 'DISTRIBUTOR' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
-                                Distributor: {o.assignedDistributor?.businessName || o.assignedDistributor?.name || 'Assigned'}
-                              </span>
+                              <>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                                  Distributor: {o.assignedDistributor?.businessName || o.assignedDistributor?.name || 'Assigned'}
+                                </span>
+                                {o.splitDetails?.enabled && (
+                                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${
+                                    o.splitDetails.status === 'SETTLED'
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : o.splitDetails.status === 'ON_HOLD'
+                                      ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                                      : o.splitDetails.status === 'FAILED' || o.splitDetails.status === 'REVERSED'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                                      : 'bg-purple-100 text-purple-800 border-purple-200'
+                                  }`}>
+                                    Split: {o.splitDetails.status} (₹{Number(o.splitDetails.distributorAmount || 0).toLocaleString()})
+                                  </span>
+                                )}
+                              </>
                             ) : (
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-gray-100 text-gray-600 border border-gray-200">
                                 Direct Admin

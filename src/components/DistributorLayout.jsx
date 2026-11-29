@@ -60,6 +60,13 @@ const Icon = ({ name }) => (
         <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
       </svg>
     )}
+    {name === 'wallet' && (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
+        <path d="M4 6v12c0 1.1.9 2 2 2h14v-4" />
+        <path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z" />
+      </svg>
+    )}
   </span>
 )
 
@@ -139,8 +146,9 @@ export default function DistributorLayout() {
               {link('/distributor/dashboard/purchase-orders', (<><Icon name="po" />Purchase Orders</>))}
               {link('/distributor/dashboard/inventory', (<><Icon name="inv" />My Inventory</>))}
               {link('/distributor/dashboard/orders', (<><Icon name="orders" />Retailer Orders</>))}
+              {link('/distributor/dashboard/wallet', (<><Icon name="wallet" />Wallet & Easy Split</>))}
               {link('/distributor/dashboard/my-retailers', (<><Icon name="business" />My Retailers</>))}
-              {link('/distributor/dashboard/profile', (<><Icon name="profile" />Profile</>))}
+              {link('/distributor/dashboard/profile', (<><Icon name="profile" />Profile & KYC</>))}
             </nav>
             <div className="mt-auto pt-6 border-t border-gray-50 px-2">
               <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-500 uppercase tracking-widest">

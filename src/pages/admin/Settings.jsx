@@ -463,6 +463,66 @@ export default function Settings() {
             </div>
           </div>
 
+          {/* Razorpay Route / Easy Split Settings Card */}
+          <div className="bg-white rounded-2xl shadow-sm border border-violet-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
+              <h2 className="text-lg font-bold text-white">Razorpay Easy Split (Distributor Payouts)</h2>
+              <p className="text-indigo-100 text-sm">Configure automated Razorpay Route fund splitting to verified Distributors</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-indigo-50 border border-indigo-200 cursor-pointer">
+                <div>
+                  <div className="font-bold text-indigo-900 text-sm">Enable Razorpay Route Easy Split</div>
+                  <div className="text-xs text-indigo-700 mt-0.5">
+                    Automatically route Retailer online payments (for Distributor-stocked items) to the Distributor&apos;s Linked Account.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.easySplitEnabled)}
+                  disabled={updating}
+                  onChange={(e) => updateSettings('easySplitEnabled', e.target.checked)}
+                  className="w-5 h-5 accent-indigo-600 flex-shrink-0"
+                />
+              </label>
+
+              <div>
+                <label className="block text-sm font-semibold text-violet-800 mb-2">Settlement Release Mode</label>
+                <select
+                  value={settings.splitSettlementMode || 'ON_DELIVERY'}
+                  disabled={updating}
+                  onChange={(e) => updateSettings('splitSettlementMode', e.target.value)}
+                  className="w-full bg-violet-50 border border-violet-200 rounded-xl px-4 py-3 text-violet-900 font-semibold focus:ring-2 focus:ring-violet-500 outline-none"
+                >
+                  <option value="ON_DELIVERY">On Delivery (Hold Escrow Until Delivered — Recommended)</option>
+                  <option value="INSTANT">Instant (Settle Automatically on Capture)</option>
+                </select>
+                <p className="text-xs text-gray-500 mt-1.5">
+                  On Delivery places the transfer <code className="font-mono">on_hold</code> at payment time and releases it automatically when the order is delivered.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-violet-800 mb-2">
+                  Platform Commission Fee % on Routed Sales (Default 0%)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  value={settings.distributorPlatformFeePercent ?? 0}
+                  onChange={(e) => setSettings({ ...settings, distributorPlatformFeePercent: e.target.value })}
+                  onBlur={(e) => updateSettings('distributorPlatformFeePercent', Math.min(100, Math.max(0, Number(e.target.value || 0))))}
+                  className="w-full bg-violet-50 border border-violet-200 rounded-xl px-4 py-3 text-violet-900 font-medium focus:ring-2 focus:ring-violet-500 outline-none"
+                />
+                <p className="text-xs text-gray-500 mt-1.5">
+                  Optional % retained by Admin on Distributor-fulfilled orders. Keep at 0% if Admin profit is already realized via wholesale distributor pricing.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Security Settings Card */}
           <div className="bg-white rounded-2xl shadow-sm border border-violet-100 overflow-hidden">
             <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-4">

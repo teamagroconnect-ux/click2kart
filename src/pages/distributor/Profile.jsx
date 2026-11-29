@@ -123,13 +123,18 @@ export default function DistributorProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [distributor, setDistributor] = useState(null);
+  const [syncingRazorpay, setSyncingRazorpay] = useState(false);
   const [formData, setFormData] = useState({
-    name: '', businessName: '', gstNumber: '', panNumber: '',
+    name: '', businessName: '', legalBusinessName: '', contactName: '', businessType: 'PROPRIETORSHIP',
+    gstNumber: '', panNumber: '', cinNumber: '',
     phone: '', whatsappNumber: '', sameAsPhone: false,
     bloodGroup: '', dob: '', address: '', city: '', district: '', state: '', pincode: '',
     profilePicture: '', panCard: '', aadhaarCard: ''
   });
-  const [bankForm, setBankForm] = useState({ accountHolder: '', accountNumber: '', ifscCode: '', bankName: '' });
+  const [bankForm, setBankForm] = useState({
+    accountHolder: '', accountNumber: '', ifscCode: '', bankName: '', branch: '',
+    accountType: 'CURRENT', upiId: '', splitPayoutEnabled: true
+  });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPassword, setChangingPassword] = useState(false);
   const [otpMode, setOtpMode] = useState(false);
@@ -148,8 +153,12 @@ export default function DistributorProfile() {
       setFormData({
         name: data.name || '',
         businessName: data.businessName || '',
+        legalBusinessName: data.legalBusinessName || data.businessName || '',
+        contactName: data.contactName || data.name || '',
+        businessType: data.businessType || 'PROPRIETORSHIP',
         gstNumber: data.gstNumber || '',
         panNumber: data.panNumber || '',
+        cinNumber: data.cinNumber || '',
         phone: data.phone || '',
         whatsappNumber: data.whatsappNumber || '',
         sameAsPhone: data.whatsappNumber === data.phone,
@@ -168,7 +177,11 @@ export default function DistributorProfile() {
         accountHolder: data.bankAccount?.accountHolder || '',
         accountNumber: data.bankAccount?.accountNumber || '',
         ifscCode: data.bankAccount?.ifscCode || '',
-        bankName: data.bankAccount?.bankName || ''
+        bankName: data.bankAccount?.bankName || '',
+        branch: data.bankAccount?.branch || '',
+        accountType: data.bankAccount?.accountType || 'CURRENT',
+        upiId: data.upiId || '',
+        splitPayoutEnabled: data.splitPayoutEnabled !== false
       });
     } catch {
       notify('Failed to load profile', 'error');
@@ -214,13 +227,57 @@ export default function DistributorProfile() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data } = await api.put('/api/distributor/profile', { bankAccount: bankForm });
+      const { data } = await api.put('/api/distributor/profile', {
+        bankAccount: {
+          accountHolder: bankForm.accountHolder,
+          accountNumber: bankForm.accountNumber,
+          ifscCode: bankForm.ifscCode,
+          bankName: bankForm.bankName,
+          branch: bankForm.branch,
+          accountType: bankForm.accountType
+        },
+        upiId: bankForm.upiId,
+        splitPayoutEnabled: bankForm.splitPayoutEnabled,
+        legalBusinessName: formData.legalBusinessName,
+        contactName: formData.contactName,
+        businessType: formData.businessType,
+        panNumber: formData.panNumber,
+        gstNumber: formData.gstNumber,
+        cinNumber: formData.cinNumber,
+        autoSyncRazorpay: true
+      });
       setDistributor((prev) => ({ ...prev, ...data }));
-      notify('Bank details updated!', 'success');
+      notify('Bank, KYC & Easy Split payout details saved!', 'success');
+      if (data?.gatewaySync?.razorpay) {
+        if (data.gatewaySync.razorpay.success) {
+          notify(`Razorpay Route status: ${data.razorpayAccountStatus || 'PENDING'}`, 'info');
+        } else if (data.gatewaySync.razorpay.error) {
+          notify(`Razorpay sync note: ${data.gatewaySync.razorpay.error}`, 'error');
+        }
+      }
     } catch (err) {
-      notify(err?.response?.data?.error || 'Failed to update bank details', 'error');
+      notify(err?.response?.data?.error || 'Failed to update payout details', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSyncRazorpay = async () => {
+    setSyncingRazorpay(true);
+    try {
+      const { data } = await api.post('/api/distributor/razorpay/sync');
+      if (data.distributor) {
+        setDistributor((prev) => ({ ...prev, ...data.distributor }));
+      }
+      if (data.razorpay?.success) {
+        notify(`Razorpay Route synced (${data.razorpay.status})!`, 'success');
+      } else {
+        notify(data.razorpay?.error || 'Failed to sync Razorpay Route account', 'error');
+      }
+    } catch (err) {
+      notify(err?.response?.data?.error || 'Sync failed', 'error');
+    } finally {
+      setSyncingRazorpay(false);
     }
   };
 
@@ -289,7 +346,7 @@ export default function DistributorProfile() {
           {[
             { id: 'profile', label: 'Details' },
             { id: 'idcard', label: 'ID Card' },
-            { id: 'bank', label: 'Bank Account' },
+            { id: 'bank', label: 'Bank & Easy Split' },
             { id: 'security', label: 'Password' }
           ].map((t) => (
             <button
@@ -392,27 +449,176 @@ export default function DistributorProfile() {
       )}
 
       {tab === 'bank' && (
-        <form onSubmit={handleSaveBank} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4 max-w-xl">
-          <Field label="Account Holder Name">
-            <input value={bankForm.accountHolder} onChange={(e) => setBankForm({ ...bankForm, accountHolder: e.target.value })} className={inputCls} required />
-          </Field>
-          <Field label="Account Number">
-            <input value={bankForm.accountNumber} onChange={(e) => setBankForm({ ...bankForm, accountNumber: e.target.value })} className={inputCls} required />
-          </Field>
-          <Field label="IFSC Code">
-            <input value={bankForm.ifscCode} onChange={(e) => setBankForm({ ...bankForm, ifscCode: e.target.value.toUpperCase() })} className={inputCls} required />
-          </Field>
-          <Field label="Bank Name">
-            <input value={bankForm.bankName} onChange={(e) => setBankForm({ ...bankForm, bankName: e.target.value })} className={inputCls} required />
-          </Field>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-8 py-3 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase tracking-wider disabled:opacity-50"
-          >
-            {saving ? 'Saving…' : 'Save Bank Details'}
-          </button>
-        </form>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-3xl">
+          <div className="px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-gray-900">Bank, KYC & Razorpay Easy Split</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Configure your PAN, Business Entity, and Settlement Bank Account to receive automated Razorpay Route Easy Split settlements.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSyncRazorpay}
+              disabled={syncingRazorpay}
+              className="px-4 py-2 rounded-xl text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-all disabled:opacity-50"
+            >
+              {syncingRazorpay ? 'Syncing…' : 'Verify & Sync Razorpay Route'}
+            </button>
+          </div>
+
+          <div className="px-6 pt-5">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-500">Razorpay Linked Account Status</div>
+                {distributor?.razorpayAccountId && (
+                  <div className="text-xs font-mono text-slate-700 mt-1">Linked Account ID: {distributor.razorpayAccountId}</div>
+                )}
+                {distributor?.razorpayLastError && (
+                  <div className="text-xs text-rose-600 font-semibold mt-1">{distributor.razorpayLastError}</div>
+                )}
+              </div>
+              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
+                distributor?.razorpayAccountStatus === 'ACTIVATED'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : distributor?.razorpayAccountStatus === 'FAILED' || distributor?.razorpayAccountStatus === 'NEEDS_CLARIFICATION'
+                  ? 'bg-rose-100 text-rose-700'
+                  : distributor?.razorpayAccountStatus === 'PENDING'
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-slate-200 text-slate-700'
+              }`}>
+                {distributor?.razorpayAccountStatus || 'NOT_CREATED'}
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveBank} className="p-6 space-y-5">
+            <div className="grid md:grid-cols-2 gap-4">
+              <Field label="Legal / Registered Business Name">
+                <input
+                  value={formData.legalBusinessName}
+                  onChange={(e) => setFormData({ ...formData, legalBusinessName: e.target.value })}
+                  className={inputCls}
+                  placeholder="Registered Firm Name"
+                />
+              </Field>
+              <Field label="Authorized Contact Name">
+                <input
+                  value={formData.contactName}
+                  onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                  className={inputCls}
+                  placeholder="Signatory / Proprietor Name"
+                />
+              </Field>
+              <Field label="PAN Number (Required for Easy Split)">
+                <input
+                  maxLength={10}
+                  value={formData.panNumber}
+                  onChange={(e) => setFormData({ ...formData, panNumber: e.target.value.toUpperCase() })}
+                  className={inputCls}
+                  placeholder="ABCDE1234F"
+                  required
+                />
+              </Field>
+              <Field label="Business Type">
+                <select
+                  value={formData.businessType}
+                  onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="PROPRIETORSHIP">Proprietorship</option>
+                  <option value="INDIVIDUAL">Individual</option>
+                  <option value="PARTNERSHIP">Partnership</option>
+                  <option value="PRIVATE_LIMITED">Private Limited</option>
+                  <option value="LLP">LLP</option>
+                </select>
+              </Field>
+              {['PRIVATE_LIMITED', 'LLP'].includes(formData.businessType) && (
+                <div className="md:col-span-2">
+                  <Field label="CIN / LLPIN (Optional)">
+                    <input
+                      value={formData.cinNumber}
+                      onChange={(e) => setFormData({ ...formData, cinNumber: e.target.value.toUpperCase() })}
+                      className={inputCls}
+                      placeholder="Corporate Identification Number"
+                    />
+                  </Field>
+                </div>
+              )}
+              <Field label="Account Holder Name">
+                <input
+                  value={bankForm.accountHolder}
+                  onChange={(e) => setBankForm({ ...bankForm, accountHolder: e.target.value })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="Bank Name">
+                <input
+                  value={bankForm.bankName}
+                  onChange={(e) => setBankForm({ ...bankForm, bankName: e.target.value })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="Account Number">
+                <input
+                  value={bankForm.accountNumber}
+                  onChange={(e) => setBankForm({ ...bankForm, accountNumber: e.target.value })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="IFSC Code">
+                <input
+                  value={bankForm.ifscCode}
+                  onChange={(e) => setBankForm({ ...bankForm, ifscCode: e.target.value.toUpperCase() })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="Account Type">
+                <select
+                  value={bankForm.accountType}
+                  onChange={(e) => setBankForm({ ...bankForm, accountType: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="CURRENT">Current Account</option>
+                  <option value="SAVINGS">Savings Account</option>
+                </select>
+              </Field>
+              <Field label="UPI ID (Optional / Backup)">
+                <input
+                  value={bankForm.upiId}
+                  onChange={(e) => setBankForm({ ...bankForm, upiId: e.target.value })}
+                  className={inputCls}
+                  placeholder="distributor@upi"
+                />
+              </Field>
+            </div>
+
+            <label className="flex items-center gap-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bankForm.splitPayoutEnabled}
+                onChange={(e) => setBankForm({ ...bankForm, splitPayoutEnabled: e.target.checked })}
+                className="w-4 h-4 accent-indigo-600"
+              />
+              <div>
+                <div className="text-xs font-black text-indigo-900">Enable Automated Easy Split Payouts</div>
+                <div className="text-[11px] text-indigo-700">Automatically route online Razorpay Retailer payments for your stock directly to your Linked Bank Account.</div>
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-black uppercase tracking-wider shadow-lg disabled:opacity-50"
+            >
+              {saving ? 'Saving & Syncing…' : 'Save & Sync Payout Details'}
+            </button>
+          </form>
+        </div>
       )}
 
       {tab === 'security' && (

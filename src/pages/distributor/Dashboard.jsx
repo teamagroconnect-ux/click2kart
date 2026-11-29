@@ -98,6 +98,58 @@ export default function DistributorDashboard() {
         </div>
       </div>
 
+      {/* Easy Split & KYC Readiness Banner */}
+      <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-lg font-black ${
+            data?.razorpayAccountStatus === 'ACTIVATED'
+              ? 'bg-emerald-50 text-emerald-600'
+              : data?.razorpayAccountStatus === 'PENDING'
+              ? 'bg-amber-50 text-amber-600'
+              : 'bg-indigo-50 text-indigo-600'
+          }`}>
+            ⚡
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-black text-gray-900">Razorpay Easy Split Payouts</span>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                data?.razorpayAccountStatus === 'ACTIVATED'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : data?.razorpayAccountStatus === 'PENDING'
+                  ? 'bg-amber-100 text-amber-700'
+                  : data?.razorpayAccountStatus === 'FAILED' || data?.razorpayAccountStatus === 'NEEDS_CLARIFICATION'
+                  ? 'bg-rose-100 text-rose-700'
+                  : 'bg-gray-100 text-gray-600'
+              }`}>
+                {data?.razorpayAccountStatus || 'NOT_CREATED'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-0.5">
+              Wallet Pending: <span className="font-bold text-gray-800">₹{Number(data?.walletPending || 0).toLocaleString()}</span>
+              {' • '}On Hold Escrow: <span className="font-bold text-indigo-700">₹{Number(data?.walletOnHold || 0).toLocaleString()}</span>
+              {' • '}Settled: <span className="font-bold text-emerald-700">₹{Number(data?.walletPaid || 0).toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            to="/distributor/dashboard/wallet"
+            className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-black hover:bg-indigo-100 transition"
+          >
+            Open Wallet →
+          </Link>
+          {data?.razorpayAccountStatus !== 'ACTIVATED' && (
+            <Link
+              to="/distributor/dashboard/profile"
+              className="px-4 py-2 rounded-xl bg-gray-900 text-white text-xs font-black hover:bg-gray-800 transition"
+            >
+              Setup Bank & PAN
+            </Link>
+          )}
+        </div>
+      </div>
+
       {/* KPI Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">

@@ -60,6 +60,7 @@ import DistributorPurchaseOrders from './pages/distributor/PurchaseOrders.jsx'
 import DistributorInventory from './pages/distributor/Inventory.jsx'
 import DistributorRoutedOrders from './pages/distributor/RoutedOrders.jsx'
 import DistributorMyRetailers from './pages/distributor/MyRetailers.jsx'
+import DistributorWallet from './pages/distributor/Wallet.jsx'
 import DistributorVerify from './pages/distributor/Verify.jsx'
 
 export default function App() {
@@ -146,6 +147,7 @@ export default function App() {
         <Route path="purchase-orders" element={<DistributorPurchaseOrders />} />
         <Route path="inventory" element={<DistributorInventory />} />
         <Route path="orders" element={<DistributorRoutedOrders />} />
+        <Route path="wallet" element={<DistributorWallet />} />
         <Route path="my-retailers" element={<DistributorMyRetailers />} />
         <Route path="profile" element={<DistributorProfile />} />
       </Route>

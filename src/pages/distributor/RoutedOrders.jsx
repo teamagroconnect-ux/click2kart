@@ -109,6 +109,19 @@ export default function DistributorRoutedOrders() {
                           Auto-Split Part
                         </span>
                       )}
+                      {order.splitDetails?.enabled && (
+                        <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase ${
+                          order.splitDetails.status === 'SETTLED'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : order.splitDetails.status === 'ON_HOLD'
+                            ? 'bg-indigo-50 text-indigo-700'
+                            : order.splitDetails.status === 'FAILED' || order.splitDetails.status === 'REVERSED'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}>
+                          Easy Split: {order.splitDetails.status} (₹{Number(order.splitDetails.distributorAmount || 0).toLocaleString()})
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-gray-600 mt-1">
                       Retailer: <span className="font-bold text-gray-900">{order.customer?.name || 'Retailer'}</span>
