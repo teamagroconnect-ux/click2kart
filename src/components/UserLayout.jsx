@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { CONFIG } from '../shared/lib/config.js'
 import ConfirmModal from './ConfirmModal'
 import { getImageUrl } from '../lib/cloudinary'
+import api from '../lib/api'
 
 function BlueVerifiedIcon({ cls = "w-3.5 h-3.5" }) {
   return (
@@ -71,6 +72,23 @@ export default function UserLayout() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [getAppDismissed, setGetAppDismissed] = useState(() => localStorage.getItem('get_app_dismissed') === '1')
   const [showInstallHelp, setShowInstallHelp] = useState(false)
+  const [systemStatus, setSystemStatus] = useState('checking')
+
+  useEffect(() => {
+    let active = true
+    const checkHealth = () => {
+      api.get('/api/health', { timeout: 6000 })
+        .then((res) => {
+          if (active) setSystemStatus(res.data?.status === 'ok' ? 'online' : 'offline')
+        })
+        .catch(() => {
+          if (active) setSystemStatus('offline')
+        })
+    }
+    checkHealth()
+    const timer = setInterval(checkHealth, 60000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
   const isCreditUser = Boolean(user?.isCreditEnabled);
   const bottomNavItems = [
     { to: '/', l: 'Home', i: (<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />) },
@@ -313,9 +331,27 @@ export default function UserLayout() {
                 <img src="/layoutlogo.png" alt="Click2Kart" className="h-12 w-auto rounded-2xl border border-gray-100 shadow-lg" />
                 <div className="flex flex-col items-center md:items-start gap-2">
                   <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">© {new Date().getFullYear()} Click2Kart. All rights reserved.</span>
-                  <div className="flex gap-4 items-center">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-lg shadow-emerald-200"></span>
-                    <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">System Status: Online</span>
+                  <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest ${
+                    systemStatus === 'online'
+                      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                      : systemStatus === 'offline'
+                        ? 'bg-rose-50 border-rose-200/80 text-rose-700'
+                        : 'bg-amber-50 border-amber-200/80 text-amber-700'
+                  }`}>
+                    <span className={`h-2 w-2 rounded-full ${
+                      systemStatus === 'online'
+                        ? 'bg-emerald-500 animate-pulse'
+                        : systemStatus === 'offline'
+                          ? 'bg-rose-500'
+                          : 'bg-amber-500 animate-pulse'
+                    }`} />
+                    <span>
+                      {systemStatus === 'online'
+                        ? 'System Status: Online'
+                        : systemStatus === 'offline'
+                          ? 'System Status: Reconnecting'
+                          : 'System Status: Checking…'}
+                    </span>
                   </div>
                 </div>
               </div>

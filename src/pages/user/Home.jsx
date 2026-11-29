@@ -142,12 +142,12 @@ export default function Home() {
         /* ────────────── HERO ────────────── */
         .hm-hero {
           position: relative;
-          min-height: 100svh;
+          min-height: calc(100svh - 64px);
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 120px 24px 100px;
+          padding: 72px 24px 64px;
           overflow: hidden;
           z-index: 1;
         }
@@ -155,49 +155,44 @@ export default function Home() {
         .hm-eyebrow {
           display: inline-flex;
           align-items: center;
-          gap: 14px;
-          padding: 12px 28px;
-          border-radius: 120px;
-          background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,245,255,0.98));
-          backdrop-filter: blur(30px) saturate(150%);
-          border: 1px solid rgba(124,58,237,0.5);
-          color: #7c3aed;
-          font-size: clamp(7px, 2vw, 10px);
+          gap: 10px;
+          padding: 8px 20px;
+          border-radius: 100px;
+          background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(248,245,255,0.98));
+          backdrop-filter: blur(20px) saturate(150%);
+          border: 1px solid rgba(124,58,237,0.35);
+          color: #6d28d9;
+          font-size: clamp(9px, 1.8vw, 11px);
           font-weight: 900;
-          letter-spacing: 0.32em;
+          letter-spacing: 0.22em;
           text-transform: uppercase;
-          margin-bottom: 52px;
-          box-shadow:
-            0 30px 80px -20px rgba(124,58,237,0.35),
-            0 0 40px -10px rgba(124,58,237,0.25) inset,
-            0 0 0 1px rgba(255,255,255,0.6) inset;
+          margin-bottom: 28px;
+          box-shadow: 0 12px 32px -12px rgba(124,58,237,0.25);
         }
         .hm-eyebrow-dot {
-          width: 10px; height: 10px; border-radius: 50%;
+          width: 8px; height: 8px; border-radius: 50%;
           background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 50%, #ec4899 100%);
-          box-shadow: 
-            0 0 20px rgba(124,58,237,0.8),
-            0 0 40px rgba(59,130,246,0.6);
+          box-shadow: 0 0 12px rgba(124,58,237,0.7);
           animation: hmPulse 2.5s ease infinite;
         }
         @keyframes hmPulse { 
-          0%,100%{opacity:1;transform:scale(1);box-shadow: 0 0 20px rgba(124,58,237,0.8), 0 0 40px rgba(59,130,246,0.6)} 
-          50%{opacity:0.35;transform:scale(0.65);box-shadow: 0 0 10px rgba(124,58,237,0.4), 0 0 20px rgba(59,130,246,0.3)} 
+          0%,100%{opacity:1;transform:scale(1);} 
+          50%{opacity:0.45;transform:scale(0.75);} 
         }
 
         .hm-title {
           font-family: 'Bebas Neue', sans-serif;
-          font-size: clamp(80px, 16vw, 220px);
-          line-height: 0.80; text-align: center;
-          letter-spacing: -0.04em;
-          margin-bottom: 40px;
-          filter: drop-shadow(0 40px 80px rgba(0,0,0,0.18));
+          font-size: clamp(48px, 10.5vw, 132px);
+          line-height: 0.92; text-align: center;
+          letter-spacing: -0.02em;
+          margin-bottom: 24px;
+          filter: drop-shadow(0 18px 36px rgba(17,24,39,0.08));
           transform: translateZ(0);
           -webkit-backface-visibility: hidden;
           backface-visibility: hidden;
         }
         .hm-title .accent {
-          background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 30%, #10b981 65%, #ec4899 100%);
+          background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 35%, #10b981 70%, #ec4899 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
@@ -208,13 +203,12 @@ export default function Home() {
         .hm-title .accent::after {
           content: '';
           position: absolute;
-          bottom: 8px; left: 0; width: 100%; height: 12px;
+          bottom: 4px; left: 0; width: 100%; height: 10px;
           background: linear-gradient(90deg, 
-            rgba(124,58,237,0.25), 
-            rgba(59,130,246,0.2), 
-            rgba(16,185,129,0.25), 
-            rgba(236,72,153,0.2), 
-            rgba(124,58,237,0.25)
+            rgba(124,58,237,0.22), 
+            rgba(59,130,246,0.18), 
+            rgba(16,185,129,0.2), 
+            rgba(236,72,153,0.18)
           );
           z-index: -1;
           border-radius: 12px;
@@ -222,33 +216,30 @@ export default function Home() {
         }
 
         .hm-sub {
-          font-size: clamp(17px, 2.6vw, 22px);
+          font-size: clamp(15px, 2vw, 19px);
           color: #4b5563; font-weight: 450;
-          max-width: 720px; text-align: center; line-height: 1.75;
-          margin-bottom: 72px;
+          max-width: 660px; text-align: center; line-height: 1.65;
+          margin-bottom: 40px;
           transform: translateZ(0);
         }
 
         .hm-ctas {
-          display: flex; flex-direction: column; gap: 20px; align-items: center;
+          display: flex; flex-direction: column; gap: 14px; align-items: center;
         }
-        @media(min-width:480px) { .hm-ctas { flex-direction: row; gap: 24px; } }
+        @media(min-width:480px) { .hm-ctas { flex-direction: row; gap: 18px; } }
 
         .hm-btn-primary {
-          display: inline-flex; align-items: center; gap: 18px;
-          background: linear-gradient(135deg, #7c3aed, #6366f1, #3b82f6, #ec4899);
-          background-size: 400% 400%;
+          display: inline-flex; align-items: center; gap: 12px;
+          background: linear-gradient(135deg, #7c3aed, #6366f1, #3b82f6);
+          background-size: 200% 200%;
           color: white;
-          padding: 26px 64px; border-radius: 32px;
-          font-size: 11px; font-weight: 900;
-          text-transform: uppercase; letter-spacing: 0.32em;
-          text-decoration: none; transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-          box-shadow: 
-            0 30px 100px -20px rgba(124,58,237,0.65),
-            0 0 60px -15px rgba(124,58,237,0.4) inset,
-            0 0 0 1px rgba(255,255,255,0.4) inset;
+          padding: 16px 34px; border-radius: 18px;
+          font-size: 12px; font-weight: 900;
+          text-transform: uppercase; letter-spacing: 0.14em;
+          text-decoration: none; transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+          box-shadow: 0 18px 40px -12px rgba(124,58,237,0.55);
           position: relative; overflow: hidden;
-          animation: bgShift 10s ease infinite;
+          animation: bgShift 8s ease infinite;
         }
         @keyframes bgShift {
           0%, 100% { background-position: 0% 50%; }
@@ -259,89 +250,75 @@ export default function Home() {
           position: absolute;
           top: 0; left: -120%;
           width: 120%; height: 100%;
-          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.55), transparent);
-          transition: left 0.7s cubic-bezier(0.23,1,0.32,1);
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.45), transparent);
+          transition: left 0.6s cubic-bezier(0.23,1,0.32,1);
         }
         .hm-btn-primary:hover { 
-          transform: translateY(-16px) scale(1.06); 
-          box-shadow: 
-            0 45px 120px -25px rgba(124,58,237,0.8),
-            0 0 80px -20px rgba(124,58,237,0.5) inset,
-            0 0 0 1px rgba(255,255,255,0.6) inset;
+          transform: translateY(-4px) scale(1.02); 
+          box-shadow: 0 24px 50px -14px rgba(124,58,237,0.7);
         }
         .hm-btn-primary:hover::before { left: 120%; }
-        .hm-btn-primary:active { transform: translateY(-8px) scale(0.98); }
+        .hm-btn-primary:active { transform: translateY(-1px) scale(0.98); }
 
         .hm-btn-secondary {
-          display: inline-flex; align-items: center; gap: 18px;
-          border: 2px solid rgba(124,58,237,0.4);
-          background: rgba(255, 255, 255, 0.92);
-          backdrop-filter: blur(30px) saturate(160%);
-          color: #7c3aed;
-          padding: 26px 64px; border-radius: 32px;
-          font-size: 11px; font-weight: 900;
-          text-transform: uppercase; letter-spacing: 0.32em;
-          text-decoration: none; transition: all 0.6s cubic-bezier(0.23,1,0.32,1);
-          box-shadow: 
-            0 10px 60px -20px rgba(124,58,237,0.25),
-            0 0 0 1px rgba(255,255,255,0.9) inset;
+          display: inline-flex; align-items: center; gap: 12px;
+          border: 1.5px solid rgba(124,58,237,0.35);
+          background: rgba(255, 255, 255, 0.95);
+          backdrop-filter: blur(20px);
+          color: #6d28d9;
+          padding: 15px 32px; border-radius: 18px;
+          font-size: 12px; font-weight: 900;
+          text-transform: uppercase; letter-spacing: 0.14em;
+          text-decoration: none; transition: all 0.35s cubic-bezier(0.23,1,0.32,1);
+          box-shadow: 0 8px 24px -10px rgba(124,58,237,0.2);
         }
         .hm-btn-secondary:hover {
-          background: linear-gradient(135deg, rgba(255,255,255,1), rgba(248,245,255,1));
+          background: #faf5ff;
           border-color: #7c3aed;
-          transform: translateY(-12px);
-          box-shadow: 
-            0 35px 90px -25px rgba(124,58,237,0.35),
-            0 0 0 1px rgba(124,58,237,0.15) inset;
+          transform: translateY(-4px);
+          box-shadow: 0 18px 36px -14px rgba(124,58,237,0.28);
         }
-        .hm-btn-secondary:active { transform: translateY(-4px) scale(0.98); }
+        .hm-btn-secondary:active { transform: translateY(-1px) scale(0.98); }
 
         .hm-trust-grid {
           display: grid; grid-template-columns: repeat(2, 1fr);
-          gap: 28px; width: 100%; max-width: 1200px; margin-top: 120px;
+          gap: 16px; width: 100%; max-width: 1120px; margin-top: 56px;
         }
-        @media(min-width:640px) { .hm-trust-grid { grid-template-columns: repeat(4,1fr); gap: 32px; } }
+        @media(min-width:640px) { .hm-trust-grid { grid-template-columns: repeat(4,1fr); gap: 20px; } }
 
         .hm-trust-card {
-          background: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(248,245,255,0.96));
-          backdrop-filter: blur(30px) saturate(180%);
-          border: 1px solid rgba(124,58,237,0.22);
-          border-radius: 40px; padding: 44px 32px;
-          transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+          background: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(248,245,255,0.95));
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(124,58,237,0.18);
+          border-radius: 24px; padding: 28px 20px;
+          transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
           position: relative; overflow: hidden;
-          box-shadow: 
-            0 20px 80px -25px rgba(124,58,237,0.25),
-            0 0 0 1px rgba(255,255,255,0.9) inset;
+          box-shadow: 0 12px 32px -16px rgba(124,58,237,0.2);
           text-align: center;
-          transform-style: preserve-3d;
-          perspective: 1200px;
         }
         .hm-trust-card::before {
           content: '';
           position: absolute;
           inset: 0;
-          background: radial-gradient(circle at 50% -20%, rgba(124,58,237,0.18), transparent 60%);
-          opacity: 0; transition: opacity 0.6s;
+          background: radial-gradient(circle at 50% -20%, rgba(124,58,237,0.14), transparent 60%);
+          opacity: 0; transition: opacity 0.4s;
         }
         .hm-trust-card:hover {
-          border-color: rgba(124,58,237,0.7);
-          transform: translateY(-22px) rotateX(6deg) scale(1.03);
-          box-shadow: 
-            0 60px 120px -30px rgba(124,58,237,0.35),
-            0 0 0 1px rgba(124,58,237,0.2) inset;
-          background: linear-gradient(145deg, rgba(255,255,255,1), rgba(250,245,255,1));
+          border-color: rgba(124,58,237,0.55);
+          transform: translateY(-6px) scale(1.02);
+          box-shadow: 0 24px 48px -18px rgba(124,58,237,0.28);
+          background: #ffffff;
         }
         .hm-trust-card:hover::before { opacity: 1; }
         .hm-trust-icon { 
-          font-size: 56px; margin-bottom: 24px; display: block;
-          filter: drop-shadow(0 25px 35px rgba(0,0,0,0.22));
-          transition: transform 0.6s cubic-bezier(0.23,1,0.32,1);
+          font-size: 36px; margin-bottom: 14px; display: block;
+          transition: transform 0.4s cubic-bezier(0.23,1,0.32,1);
         }
         .hm-trust-card:hover .hm-trust-icon {
-          transform: scale(1.35) rotate(10deg) translateZ(30px);
+          transform: scale(1.18) rotate(5deg);
         }
-        .hm-trust-title { font-size: 16px; font-weight: 800; color: #111827; margin-bottom: 10px; letter-spacing: -0.02em; }
-        .hm-trust-desc { font-size: 14px; color: #6b7280; line-height: 1.75; font-weight: 450; }
+        .hm-trust-title { font-size: 14px; font-weight: 800; color: #111827; margin-bottom: 6px; letter-spacing: -0.01em; }
+        .hm-trust-desc { font-size: 12px; color: #6b7280; line-height: 1.6; font-weight: 500; }
 
         .hm-scroll-hint {
           position: absolute;
@@ -379,12 +356,12 @@ export default function Home() {
 
         /* ────────────── BRANDS (logo-only) ────────────── */
         .hm-brands-section {
-          padding: 160px 24px 140px; 
+          padding: 84px 24px 72px; 
           background: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(248,245,255,0.85) 50%, rgba(255,255,255,1) 100%);
-          position: relative; zIndex: 1;
+          position: relative; z-index: 1;
         }
         .hm-brands-inner { max-width: 1280px; margin: 0 auto; }
-        .hm-brands-head { text-align: center; margin-bottom: 64px; }
+        .hm-brands-head { text-align: center; margin-bottom: 44px; }
         .hm-brands-kicker {
           display: inline-flex; align-items: center; gap: 12px;
           font-size: 10px; font-weight: 800; letter-spacing: 0.3em;
@@ -486,7 +463,7 @@ export default function Home() {
         .hm-stats-section {
           position: relative; z-index: 1;
           background: linear-gradient(135deg, #1e1b2e 0%, #312e81 45%, #1f2937 100%);
-          padding: 100px 24px;
+          padding: 72px 24px;
           overflow: hidden;
         }
         .hm-stats-section::before {
@@ -576,7 +553,7 @@ export default function Home() {
         /* ────────────── FEATURES ────────────── */
         .hm-features-section {
           max-width: 1280px; margin: 0 auto;
-          padding: 120px 24px; position: relative; z-index: 1;
+          padding: 72px 24px; position: relative; z-index: 1;
         }
 
         .hm-section-label {
@@ -657,17 +634,17 @@ export default function Home() {
 
         /* ────────────── CTA ────────────── */
         .hm-cta-section {
-          max-width: 1280px; margin: 0 auto 120px;
+          max-width: 1280px; margin: 0 auto 72px;
           padding: 0 24px; position: relative; z-index: 1;
         }
 
         .hm-cta-inner {
           background: linear-gradient(145deg, rgba(255,255,255,1), rgba(248,245,255,0.98));
           border: 1px solid rgba(124,58,237,0.22);
-          border-radius: 40px; padding: 88px 48px;
+          border-radius: 32px; padding: 56px 32px;
           text-align: center; position: relative; overflow: hidden;
           box-shadow: 
-            0 40px 120px -30px rgba(124,58,237,0.3),
+            0 28px 80px -28px rgba(124,58,237,0.25),
             0 0 0 1px rgba(255,255,255,0.9) inset;
         }
         .hm-cta-inner::before {
@@ -875,18 +852,18 @@ export default function Home() {
         }
 
         @media(max-width:768px) {
-          .hm-steps-section { margin-bottom: 80px; }
-          .hm-cta-section { margin-bottom: 120px; }
-          .hm-cta-inner { padding: 56px 24px; }
-          .hm-cta-title { font-size: clamp(36px, 10vw, 56px); }
-          .hm-cta-sub { font-size: 15px; margin-bottom: 40px; }
-          .hm-features-section { padding: 80px 16px; }
-          .hm-hero { padding: 100px 16px 80px; }
-          .hm-trust-grid { margin-top: 64px; }
-          .hm-btn-primary, .hm-btn-secondary { width: 100%; justify-content: center; padding-inline: 32px; }
+          .hm-steps-section { margin-bottom: 56px; }
+          .hm-cta-section { margin-bottom: 64px; }
+          .hm-cta-inner { padding: 40px 20px; border-radius: 24px; }
+          .hm-cta-title { font-size: clamp(32px, 9vw, 48px); }
+          .hm-cta-sub { font-size: 14px; margin-bottom: 28px; }
+          .hm-features-section { padding: 56px 16px; }
+          .hm-hero { padding: 48px 16px 56px; min-height: auto; }
+          .hm-trust-grid { margin-top: 40px; }
+          .hm-btn-primary, .hm-btn-secondary { width: 100%; justify-content: center; padding: 14px 24px; }
           .hm-cta-btns { flex-direction: column; align-items: center; }
-          .hm-cta-btns a { width: 100%; max-width: 360px; }
-          .hm-offer-title { font-size: 36px; }
+          .hm-cta-btns a { width: 100%; max-width: 340px; }
+          .hm-offer-title { font-size: 30px; }
         }
 
         @keyframes hmFadeUp {

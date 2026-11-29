@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../lib/api';
 import { useToast } from '../../components/Toast';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import DeleteConfirmModal from '../../components/DeleteConfirmModal';
+import PasswordConfirmModal from '../../components/PasswordConfirmModal';
 
 export default function Distributors() {
   const { notify } = useToast();
@@ -478,8 +478,8 @@ export default function Distributors() {
         </div>
       )}
 
-      <DeleteConfirmModal
-        isOpen={deleteOpen}
+      <PasswordConfirmModal
+        open={deleteOpen}
         title="Delete Distributor"
         message={`Enter deletion password to remove distributor ${toDelete?.name || ''}:`}
         onConfirm={handleDeleteConfirm}
