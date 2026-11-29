@@ -2,18 +2,18 @@ import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CONFIG } from '../../shared/lib/config';
 
-export default function PartnerLanding() {
+export default function DistributorLanding() {
   const navigate = useNavigate();
   useEffect(() => {
-    const token = localStorage.getItem('partnerToken');
+    const token = localStorage.getItem('distributorToken');
     if (token) {
-      navigate('/partner/dashboard', { replace: true });
+      navigate('/distributor/dashboard', { replace: true });
     }
   }, [navigate]);
 
   return (
     <div className="min-h-screen bg-white relative overflow-hidden font-sans">
-      {/* Background Decorations - matching Home page style */}
+      {/* Background Decorations */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-80 left-1/2 -translate-x-1/2 w-[1400px] h-[900px] rounded-full bg-gradient-to-br from-purple-500/20 to-transparent blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-full h-[400px] bg-gradient-to-t from-indigo-900/5 to-transparent"></div>
@@ -30,7 +30,7 @@ export default function PartnerLanding() {
                 className="h-10 sm:h-12 w-auto object-contain shadow-xl border border-gray-100 rounded-2xl group-hover:scale-105 transition-transform duration-300"
               />
               <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 hidden sm:block">
-                Partner Program
+                Distributor Network
               </span>
             </Link>
             <div className="flex items-center gap-3">
@@ -41,7 +41,7 @@ export default function PartnerLanding() {
                 Home
               </Link>
               <Link
-                to="/partner/login"
+                to="/distributor/login"
                 className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm font-black uppercase tracking-widest bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xl shadow-indigo-200 hover:shadow-2xl hover:shadow-indigo-300 hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
               >
                 Login
@@ -57,26 +57,26 @@ export default function PartnerLanding() {
               <div className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-white border border-gray-200 shadow-lg shadow-gray-100">
                 <div className="h-2 w-2 sm:h-3 sm:w-3 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 animate-pulse shadow-lg shadow-indigo-300"></div>
                 <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-gray-700">
-                  Become a Partner
+                  Become a Distributor
                 </span>
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-gray-900 leading-[1.05]">
                 Join Our
                 <br />
                 <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                  Partner Program
+                  Distributor Program
                 </span>
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-gray-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Become a mediator and earn commissions by referring businesses to {CONFIG.BRAND_NAME}. Simple, transparent, and rewarding.
+                Purchase inventory at exclusive Distributor wholesale pricing from {CONFIG.BRAND_NAME}, build your read-only stock ledger automatically, and fulfill linked retailer orders seamlessly.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-4">
                 <Link
-                  to="/partner/onboarding"
+                  to="/distributor/onboarding"
                   className="group inline-flex items-center justify-center gap-3 px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-black uppercase tracking-widest text-xs sm:text-sm shadow-2xl shadow-indigo-300 hover:shadow-3xl hover:shadow-indigo-400 hover:-translate-y-1.5 active:scale-95 transition-all duration-300"
                 >
-                  Join Now
+                  Apply Now
                   <svg
                     className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1.5 transition-transform duration-300"
                     fill="none"
@@ -92,25 +92,25 @@ export default function PartnerLanding() {
                   </svg>
                 </Link>
                 <Link
-                  to="/partner/login"
+                  to="/distributor/login"
                   className="inline-flex items-center justify-center gap-3 px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl bg-white border-2 border-gray-200 text-gray-900 font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl shadow-gray-100 hover:bg-gray-50 hover:border-indigo-200 hover:-translate-y-1.5 active:scale-95 transition-all duration-300"
                 >
-                  Partner Login
+                  Distributor Login
                 </Link>
               </div>
 
               {/* Trust Metrics */}
               <div className="grid grid-cols-3 gap-4 sm:gap-8 pt-4 sm:pt-6">
                 {[
-                  { number: '500+', label: 'Active Partners' },
-                  { number: '₹10Cr+', label: 'Sales Generated' },
-                  { number: '4.8★', label: 'Partner Rating' },
+                  { number: '500+', label: 'Active Distributors' },
+                  { number: '₹10Cr+', label: 'Wholesale Volume' },
+                  { number: 'Auto', label: 'Order Routing' },
                 ].map((stat, i) => (
                   <div
                     key={i}
                     className="text-center p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white/80 backdrop-blur-sm border border-gray-100 shadow-lg shadow-gray-100/50"
                   >
-                    <div className="text-2xl sm:text-3xl md:text-4xl md:text-5xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
+                    <div className="text-2xl sm:text-3xl md:text-4xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
                       {stat.number}
                     </div>
                     <div className="text-[9px] sm:text-[10px] md:text-[11px] font-bold uppercase tracking-widest text-gray-500">
@@ -128,55 +128,29 @@ export default function PartnerLanding() {
                   <div className="grid grid-cols-2 gap-4 sm:gap-6">
                     <div className="space-y-3">
                       <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-gray-400">
-                        Monthly Earnings
+                        Distributor Margin
                       </div>
                       <div className="text-3xl sm:text-4xl md:text-5xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                        ₹45,820
+                        ₹62,400
                       </div>
                       <div className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-emerald-50 to-cyan-50 text-emerald-700 text-[10px] sm:text-[11px] font-black border border-emerald-100">
-                        <svg
-                          className="w-3 h-3"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                          />
-                        </svg>
-                        24% this month
+                        Verified Wholesale Margins
                       </div>
                     </div>
                     <div className="space-y-3">
                       <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-gray-400">
-                        Referred Businesses
+                        Stock In Hand
                       </div>
                       <div className="text-3xl sm:text-4xl md:text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                        128
+                        1,450
                       </div>
                       <div className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 text-[10px] sm:text-[11px] font-black border border-blue-100">
-                        <svg
-                          className="w-3 h-3"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 4v16m8-8H4"
-                          />
-                        </svg>
-                        34 new this week
+                        Auto-Synced on Delivery
                       </div>
                     </div>
                   </div>
                   <div className="mt-8 sm:mt-10 h-32 sm:h-40 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-xl sm:rounded-2xl flex items-end p-4 sm:p-6 gap-2 sm:gap-3 border border-indigo-200/50">
-                    {[30, 55, 40, 70, 50, 85, 60].map((h, i) => (
+                    {[35, 60, 48, 75, 58, 90, 72].map((h, i) => (
                       <div
                         key={i}
                         className="flex-1 bg-gradient-to-t from-indigo-600 via-purple-600 to-pink-600 rounded-t-xl sm:rounded-t-2xl transition-all duration-300 hover:-translate-y-2 hover:scale-105"
@@ -194,28 +168,15 @@ export default function PartnerLanding() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <div className="text-center mb-12 sm:mb-16">
             <span className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 mb-6">
-              <svg
-                className="w-4 h-4 sm:w-5 sm:h-5 text-purple-700"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
               <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-purple-700">
                 How It Works
               </span>
             </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-4">
-              Simple Process
+              Simple Distribution Flow
             </h2>
             <p className="text-base sm:text-lg md:text-xl text-gray-600 font-medium max-w-2xl mx-auto">
-              Join in just 4 simple steps and start earning today!
+              Buy wholesale stock, build automated inventory, and fulfill retailer demand in your region.
             </p>
           </div>
 
@@ -223,27 +184,27 @@ export default function PartnerLanding() {
             {[
               {
                 number: 1,
-                icon: '📧',
-                title: 'Sign Up',
-                desc: 'Register on our partner platform and tell us about yourself',
+                icon: '📝',
+                title: 'Register & Verify',
+                desc: 'Apply for a distributor account and get approved by Admin with your 4-digit Distributor ID.',
               },
               {
                 number: 2,
-                icon: '✅',
-                title: 'Get Verified',
-                desc: 'Our team will review and approve your partner account quickly',
+                icon: '🏭',
+                title: 'Buy Wholesale Stock',
+                desc: 'Purchase products from Admin at exclusive flat Distributor prices.',
               },
               {
                 number: 3,
-                icon: '🔑',
-                title: 'Get Your Code',
-                desc: 'Receive your unique referral code and exclusive coupons',
+                icon: '📦',
+                title: 'Auto Inventory Sync',
+                desc: 'Once your Purchase Order is delivered, stock automatically enters your read-only inventory.',
               },
               {
                 number: 4,
-                icon: '💰',
-                title: 'Start Earning',
-                desc: 'Refer retailers/businesses and earn commissions on every sale',
+                icon: '🚀',
+                title: 'Pack Routed Orders',
+                desc: 'Linked retailer orders route to you automatically whenever you have stock in hand.',
               },
             ].map((step, i) => (
               <div key={i} className="relative group">
@@ -274,63 +235,45 @@ export default function PartnerLanding() {
         {/* Benefits Section */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <div className="text-center mb-12 sm:mb-16">
-            <span className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-indigo-50 to-cyan-50 border border-indigo-200 mb-6">
-              <svg
-                className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-700"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                />
-              </svg>
-              <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-indigo-700">
-                Why Join Us
-              </span>
-            </span>
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-4">
-              Top Partner Benefits
+              Distributor Advantages
             </h2>
             <p className="text-base sm:text-lg md:text-xl text-gray-600 font-medium max-w-3xl mx-auto">
-              Everything you need to grow your earnings and maximize success.
+              Dedicated pricing, automatic inventory ledger, and smart order routing.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {[
               {
-                icon: '💸',
-                title: 'High Commissions',
-                desc: 'Earn competitive commission rates on every referral. Higher volume = higher earnings.',
-              },
-              {
-                icon: '⚡',
-                title: 'Instant Payouts',
-                desc: 'Get paid quickly with our automated payout system. No waiting for weeks.',
+                icon: '🏷️',
+                title: 'Exclusive Distributor Pricing',
+                desc: 'Dedicated wholesale price on every product and variant, completely separate from retailer rates.',
               },
               {
                 icon: '📊',
-                title: 'Real-time Analytics',
-                desc: 'Track your referrals, earnings, and performance with beautiful dashboards.',
+                title: 'Tamper-Proof Inventory Ledger',
+                desc: 'System-maintained inventory ledger tracking every purchase receipt and retailer dispatch.',
               },
               {
-                icon: '🎁',
-                title: 'Exclusive Coupons',
-                desc: 'Get unique coupons for your referrals to boost conversions and sales.',
+                icon: '⚡',
+                title: 'Automatic Order Split Routing',
+                desc: 'Retailer orders split seamlessly — items in your stock route directly to you, and out-of-stock items route to Admin.',
               },
               {
-                icon: '🤝',
-                title: 'Dedicated Support',
-                desc: 'Your personal account manager to help you grow and succeed with us.',
+                icon: '💰',
+                title: 'Transparent Margin Tracking',
+                desc: 'Track exact retailer value vs distributor cost and net margin earned per routed order.',
               },
               {
-                icon: '🏆',
-                title: 'Performance Rewards',
-                desc: 'Unlock bonus rewards and incentives for top-performing partners every month.',
+                icon: '🏪',
+                title: 'Retailer Network Linking',
+                desc: 'Onboard local retailers using your 4-digit Distributor ID so their orders prioritize your stock.',
+              },
+              {
+                icon: '📦',
+                title: 'Simple Pack Workflow',
+                desc: 'Focus only on picking & packing routed orders — Admin handles payment verification & logistics.',
               },
             ].map((benefit, i) => (
               <div
@@ -354,18 +297,15 @@ export default function PartnerLanding() {
         {/* CTA Section */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24 md:pb-28">
           <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-2xl sm:rounded-[3rem] p-8 sm:p-12 md:p-16 lg:p-20 text-center text-white relative overflow-hidden shadow-2xl shadow-indigo-400/40">
-            <div className="absolute inset-0 opacity-30">
-              <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,.3),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(255,255,255,.3),transparent_45%)]"></div>
-            </div>
             <div className="relative z-10">
               <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-black mb-4 sm:mb-6">
-                Ready to become a partner?
+                Ready to distribute in your region?
               </h2>
               <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-white/95 font-medium mb-6 sm:mb-10 max-w-2xl mx-auto">
-                Start earning today. Apply now and our team will review your application within 24 hours!
+                Apply for a Distributor account today and start supplying your linked retailer network.
               </p>
               <Link
-                to="/partner/onboarding"
+                to="/distributor/onboarding"
                 className="inline-flex items-center justify-center gap-3 px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6 rounded-2xl sm:rounded-3xl bg-white text-indigo-700 font-black uppercase tracking-[0.25em] text-xs sm:text-sm md:text-base shadow-2xl shadow-white/30 hover:shadow-3xl hover:shadow-white/40 hover:-translate-y-1.5 active:scale-95 transition-all duration-300"
               >
                 Apply Now

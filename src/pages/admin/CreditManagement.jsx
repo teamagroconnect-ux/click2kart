@@ -1913,7 +1913,7 @@ export default function CreditManagement() {
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-gray-100 space-y-5 my-8">
             <h3 className="text-xl font-black text-gray-900">Grant Proactive Credit Line</h3>
             <p className="text-xs text-gray-500">
-              Grant a pre-approved business credit facility directly to an eligible verified partner.
+              Grant a pre-approved business credit facility directly to an eligible verified retailer.
             </p>
 
             <form onSubmit={handleProactiveGrant} className="space-y-4">

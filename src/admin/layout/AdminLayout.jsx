@@ -9,7 +9,7 @@ const Icon = ({ name }) => (
     {name === 'bill' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6V2zm9 1.5V8h4.5L15 3.5z"/></svg>)}
     {name === 'order' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.16 14h9.68l1.24-7H6l1.16 7zM6 4h13v2H6V4z"/></svg>)}
     {name === 'coupon' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 5H3v6h2a2 2 0 1 0 0-4H3V5zm0 8h-2a2 2 0 1 0 0 4h2v2H3v-6h18v0z"/></svg>)}
-    {name === 'partner' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V20h7v-1.5c0-.7.1-1.37.29-2H2.53C3.3 14.9 5.35 13 8 13zm8 0c-2.64 0-4.69 1.9-5.47 4.5-.19.63-.29 1.3-.29 2V20h11v-1.5C21 14.17 16.33 13 16 13z"/></svg>)}
+    {name === 'distributor' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V20h7v-1.5c0-.7.1-1.37.29-2H2.53C3.3 14.9 5.35 13 8 13zm8 0c-2.64 0-4.69 1.9-5.47 4.5-.19.63-.29 1.3-.29 2V20h11v-1.5C21 14.17 16.33 13 16 13z"/></svg>)}
     {name === 'inventory' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 13H4v-2h16v2zm0-4H4V7h16v2zm0 8H4v-2h16v2zM4 3v2h16V3H4z"/></svg>)}
     {name === 'store' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg>)}
     {name === 'settings' && (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>)}
@@ -50,11 +50,11 @@ export default function AdminLayout() {
           {link('/admin/billing', <><Icon name="bill"/>Billing</>)}
           {link('/admin/products', <><Icon name="prod"/>Products</>)}
           {link('/admin/inventory', <><Icon name="inventory"/>Inventory</>)}
-          {link('/admin/customers', <><Icon name="partner"/>Customers</>)}
+          {link('/admin/customers', <><Icon name="distributor"/>Customers</>)}
           {link('/admin/categories', <><Icon name="cat"/>Categories</>)}
           {link('/admin/stores', <><Icon name="store"/>Stores</>)}
           {link('/admin/coupons', <><Icon name="coupon"/>Coupons</>)}
-          {link('/admin/partners', <><Icon name="partner"/>Partners</>)}
+          {link('/admin/distributors', <><Icon name="distributor"/>Distributors</>)}
           {link('/admin/settings', <><Icon name="settings"/>Settings</>)}
         </div>
 

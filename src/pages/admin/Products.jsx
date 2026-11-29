@@ -99,7 +99,7 @@ export default function Products() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
-  const [form, setForm] = useState({ name:'', price:'', mrp:'', brandId: '', categoryId:'', subCategoryId:'', stock:'', weight:'', volumetricWeight: { length: '', width: '', height: '' }, hsnCode:'', gst:'', images: '', description:'', highlights: [], highlightInput:'', specifications: [], specKey:'', specValue:'', minOrderQty:'', bulkDiscountQuantity: '', bulkDiscountPriceReduction: '', bulkTiers: [], store:'', section:'', variantDisplayType: 'selector', packSize: '', partnerBenefit: { discountType: 'PERCENT', value: '' }, userDiscount: { discountType: 'PERCENT', value: '' }, isLive: false, isActive: false })
+  const [form, setForm] = useState({ name:'', price:'', distributorPrice:'', mrp:'', brandId: '', categoryId:'', subCategoryId:'', stock:'', weight:'', volumetricWeight: { length: '', width: '', height: '' }, hsnCode:'', gst:'', images: '', description:'', highlights: [], highlightInput:'', specifications: [], specKey:'', specValue:'', minOrderQty:'', bulkDiscountQuantity: '', bulkDiscountPriceReduction: '', bulkTiers: [], store:'', section:'', variantDisplayType: 'selector', packSize: '', userDiscount: { discountType: 'PERCENT', value: '' }, isLive: false, isActive: false })
   const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [toDelete, setToDelete] = useState(null)
@@ -114,6 +114,48 @@ export default function Products() {
   const limit = 10
   const [preview, setPreview] = useState('')
   const [showAddProduct, setShowAddProduct] = useState(false)
+  const [bulkDistModalOpen, setBulkDistModalOpen] = useState(false)
+  const [bulkDistForm, setBulkDistForm] = useState({ mode: 'PERCENT_DISCOUNT', value: '10', scope: 'ALL', categoryId: '' })
+  const [bulkDistLoading, setBulkDistLoading] = useState(false)
+
+  const applyBulkDistPrice = async (e) => {
+    e.preventDefault()
+    const num = Number(bulkDistForm.value)
+    if (!Number.isFinite(num) || num < 0) return notify('Enter a valid non-negative number', 'error')
+    setBulkDistLoading(true)
+    try {
+      const { data } = await api.post('/api/products/bulk-distributor-price', {
+        mode: bulkDistForm.mode,
+        value: num,
+        scope: bulkDistForm.scope,
+        categoryId: bulkDistForm.categoryId || undefined
+      })
+      notify(`Updated ${data.updatedProducts || 0} products & ${data.updatedVariants || 0} variants`, 'success')
+      setBulkDistModalOpen(false)
+      load(page)
+    } catch (err) {
+      notify(err?.response?.data?.error || 'Failed to update distributor prices', 'error')
+    } finally {
+      setBulkDistLoading(false)
+    }
+  }
+
+  const quickSetDistPrice = async (p, e) => {
+    e?.stopPropagation()
+    const current = p.distributorPrice != null ? String(p.distributorPrice) : ''
+    const raw = prompt(`Set Distributor Price (₹) for "${p.name}" (Retailer Price: ₹${p.price}):`, current)
+    if (raw === null) return
+    const trimmed = raw.trim()
+    try {
+      await api.patch(`/api/products/${p._id}/distributor-price`, {
+        distributorPrice: trimmed === '' ? null : Number(trimmed)
+      })
+      notify('Distributor price updated', 'success')
+      load(page)
+    } catch (err) {
+      notify(err?.response?.data?.error || 'Invalid distributor price', 'error')
+    }
+  }
 
   const [filterCategory, setFilterCategory] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
@@ -168,7 +210,8 @@ export default function Products() {
     const stockNum = Number(form.stock)
     await api.post('/api/products', { 
       name: form.name,
-      price: Number(form.price), 
+      price: Number(form.price),
+      distributorPrice: form.distributorPrice !== '' ? Number(form.distributorPrice) : undefined,
       stock: Number.isFinite(stockNum) ? stockNum : 0, 
       weight: Number(form.weight || 0),
       volumetricWeight: {
@@ -196,12 +239,11 @@ export default function Products() {
       attributes: [],
       variantDisplayType: form.variantDisplayType || 'selector',
       variants: [],
-      partnerBenefit: form.partnerBenefit,
       userDiscount: form.userDiscount,
       isLive: form.isLive,
       isActive: form.isActive
     })
-    setForm({ name:'', price:'', mrp:'', brandId:'', categoryId:'', subCategoryId:'', stock:'', weight: '', volumetricWeight: { length: '', width: '', height: '' }, hsnCode: '', gst:'', images: '', description:'', highlights: [], highlightInput:'', specifications: [], specKey:'', specValue:'', minOrderQty:'', bulkDiscountQuantity: '', bulkDiscountPriceReduction: '', bulkTiers: [], store:'', section:'', variantDisplayType: 'selector', packSize: '', partnerBenefit: { discountType: 'PERCENT', value: '' }, userDiscount: { discountType: 'PERCENT', value: '' }, isLive: false, isActive: false }); setShowAddProduct(false); load(page); notify('Product added','success')
+    setForm({ name:'', price:'', distributorPrice:'', mrp:'', brandId:'', categoryId:'', subCategoryId:'', stock:'', weight: '', volumetricWeight: { length: '', width: '', height: '' }, hsnCode: '', gst:'', images: '', description:'', highlights: [], highlightInput:'', specifications: [], specKey:'', specValue:'', minOrderQty:'', bulkDiscountQuantity: '', bulkDiscountPriceReduction: '', bulkTiers: [], store:'', section:'', variantDisplayType: 'selector', packSize: '', userDiscount: { discountType: 'PERCENT', value: '' }, isLive: false, isActive: false }); setShowAddProduct(false); load(page); notify('Product added','success')
   }
 
   const reduceStock = async (id) => {
@@ -220,6 +262,7 @@ export default function Products() {
       brandId: p.brand?._id || p.brand || '',
       categoryId: p.category?._id || p.category || '',
       subCategoryId: p.subCategory?._id || p.subCategory || '',
+      distributorPrice: p.distributorPrice ?? '',
       weight: p.weight || '',
       volumetricWeight: p.volumetricWeight || { length: '', width: '', height: '' },
       isActive: p.isActive !== false,
@@ -230,6 +273,7 @@ export default function Products() {
         ...v,
         attributes: v.attributes instanceof Map ? Object.fromEntries(v.attributes) : (v.attributes || {}),
         price: v.price || '',
+        distributorPrice: v.distributorPrice ?? '',
         mrp: v.mrp || '',
         stock: v.stock || '',
         weight: v.weight || '',
@@ -246,7 +290,6 @@ export default function Products() {
       specKey: '',
       specValue: '',
       variantDisplayType: p.variantDisplayType || 'selector',
-      partnerBenefit: p.partnerBenefit || { discountType: 'PERCENT', value: '' },
       userDiscount: p.userDiscount || { discountType: 'PERCENT', value: '' },
       isLive: p.isLive || false
     }
@@ -259,6 +302,7 @@ export default function Products() {
       name: editing.name,
       description: editing.description,
       price: Number(editing.price),
+      distributorPrice: editing.distributorPrice !== '' && editing.distributorPrice !== undefined ? Number(editing.distributorPrice) : undefined,
       brandId: editing.brandId,
       categoryId: editing.categoryId,
       subCategoryId: editing.subCategoryId || undefined,
@@ -287,11 +331,11 @@ export default function Products() {
         ...v,
         attributes: v.attributes instanceof Map ? Object.fromEntries(v.attributes) : v.attributes,
         price: Number(v.price),
+        distributorPrice: v.distributorPrice !== '' && v.distributorPrice !== undefined ? Number(v.distributorPrice) : undefined,
         mrp: v.mrp ? Number(v.mrp) : undefined,
         weight: Number(v.weight || 0),
         images: (v.images || '').toString().split(',').map(s=>s.trim()).filter(Boolean).map(url => ({ url }))
       })),
-      partnerBenefit: editing.partnerBenefit,
       userDiscount: editing.userDiscount,
       isLive: editing.isLive,
       isActive: editing.isActive
@@ -344,6 +388,13 @@ export default function Products() {
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" /></svg>
               {showAddProduct ? 'Close add form' : 'Add New Product'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBulkDistModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50"
+            >
+              <span>🏷️ Set Distributor Price (All)</span>
             </button>
             <select
               value={filterCategory}
@@ -449,7 +500,23 @@ export default function Products() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="font-bold text-gray-900">₹{p.price.toLocaleString()}</div>
-                            <div className="text-[10px] text-gray-400 font-medium">MRP: ₹{p.mrp?.toLocaleString()} · {p.gst}% GST</div>
+                            <div className="text-[10px] text-gray-400 font-medium">
+                              MRP: ₹{p.mrp?.toLocaleString()} · {p.gst}% GST
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => quickSetDistPrice(p, e)}
+                              className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors ${
+                                p.distributorPrice != null
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                              }`}
+                              title="Click to edit Distributor Price for this product"
+                            >
+                              {p.distributorPrice != null
+                                ? `Dist: ₹${Number(p.distributorPrice).toLocaleString()}`
+                                : 'Set Dist. Price'}
+                            </button>
                           </td>
                           <td className="px-6 py-4">
                             {p.variants?.length > 0 ? (
@@ -583,10 +650,14 @@ export default function Products() {
                       <input className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. iPhone 16" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Price (₹)</label>
+                        <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Retailer Price (₹)</label>
                         <input className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="999" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} required />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-indigo-600 uppercase ml-1">Distributor Price (₹)</label>
+                        <input className="w-full bg-indigo-50/50 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Optional wholesale rate" value={form.distributorPrice} onChange={e => setForm({ ...form, distributorPrice: e.target.value })} />
                       </div>
                       <div className="space-y-1">
                         <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">MRP (₹)</label>
@@ -747,49 +818,24 @@ export default function Products() {
                   </div>
 
                   <div className="space-y-2 p-3 bg-gray-50/50 rounded-2xl border border-gray-100">
-                    <div className="text-[10px] font-bold text-gray-500 uppercase ml-1">Partner & User Discounts</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Partner Benefit</label>
-                          <div className="flex gap-2">
-                            <select
-                              className="w-24 bg-white border border-gray-200 rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                              value={form.partnerBenefit?.discountType || 'PERCENT'}
-                              onChange={e => setForm({ ...form, partnerBenefit: { ...form.partnerBenefit, discountType: e.target.value } })}
-                            >
-                              <option value="PERCENT">%</option>
-                              <option value="FLAT">₹</option>
-                            </select>
-                            <input
-                              className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                              placeholder="Value"
-                              value={form.partnerBenefit?.value || ''}
-                              onChange={e => setForm({ ...form, partnerBenefit: { ...form.partnerBenefit, value: e.target.value } })}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">User Discount</label>
-                          <div className="flex gap-2">
-                            <select
-                              className="w-24 bg-white border border-gray-200 rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                              value={form.userDiscount?.discountType || 'PERCENT'}
-                              onChange={e => setForm({ ...form, userDiscount: { ...form.userDiscount, discountType: e.target.value } })}
-                            >
-                              <option value="PERCENT">%</option>
-                              <option value="FLAT">₹</option>
-                            </select>
-                            <input
-                              className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                              placeholder="Value"
-                              value={form.userDiscount?.value || ''}
-                              onChange={e => setForm({ ...form, userDiscount: { ...form.userDiscount, value: e.target.value } })}
-                            />
-                          </div>
-                        </div>
+                    <div className="text-[10px] font-bold text-gray-500 uppercase ml-1">User Discount (Retailers Only)</div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">User Discount</label>
+                      <div className="flex gap-2">
+                        <select
+                          className="w-24 bg-white border border-gray-200 rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                          value={form.userDiscount?.discountType || 'PERCENT'}
+                          onChange={e => setForm({ ...form, userDiscount: { ...form.userDiscount, discountType: e.target.value } })}
+                        >
+                          <option value="PERCENT">%</option>
+                          <option value="FLAT">₹</option>
+                        </select>
+                        <input
+                          className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                          placeholder="Value"
+                          value={form.userDiscount?.value || ''}
+                          onChange={e => setForm({ ...form, userDiscount: { ...form.userDiscount, value: e.target.value } })}
+                        />
                       </div>
                     </div>
                   </div>
@@ -869,8 +915,12 @@ export default function Products() {
                 <input className="w-full bg-gray-50 border-2 border-transparent focus:border-blue-500 rounded-2xl px-4 py-3 text-sm font-bold transition-all outline-none" placeholder="Name" value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} required />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Price (₹)</label>
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Retailer Price (₹)</label>
                 <input className="w-full bg-gray-50 border-2 border-transparent focus:border-blue-500 rounded-2xl px-4 py-3 text-sm font-bold transition-all outline-none" placeholder="Price" value={editing.price} onChange={e => setEditing({ ...editing, price: e.target.value })} required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest ml-1">Distributor Price (₹)</label>
+                <input className="w-full bg-indigo-50/50 border-2 border-transparent focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm font-bold transition-all outline-none" placeholder="Optional wholesale rate" value={editing.distributorPrice ?? ''} onChange={e => setEditing({ ...editing, distributorPrice: e.target.value })} />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">MRP (₹)</label>
@@ -1063,50 +1113,27 @@ export default function Products() {
 
               <div className="space-y-4 md:col-span-2 bg-gray-50/50 p-4 rounded-3xl border border-gray-100">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Partner & User Discounts</label>
-                  <div className="text-[10px] font-bold text-blue-600">Product-specific benefits</div>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">User Discount (Retailers Only)</label>
+                  <div className="text-[10px] font-bold text-blue-600">Product-specific discount</div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-bold text-gray-400 uppercase ml-1">Partner Benefit</label>
-                      <div className="flex gap-2">
-                        <select
-                          className="w-24 bg-white border-none rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                          value={editing.partnerBenefit?.discountType || 'PERCENT'}
-                          onChange={e => setEditing({ ...editing, partnerBenefit: { ...editing.partnerBenefit, discountType: e.target.value } })}
-                        >
-                          <option value="PERCENT">%</option>
-                          <option value="FLAT">₹</option>
-                        </select>
-                        <input
-                          className="flex-1 bg-white border-none rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                          placeholder="Value"
-                          value={editing.partnerBenefit?.value || ''}
-                          onChange={e => setEditing({ ...editing, partnerBenefit: { ...editing.partnerBenefit, value: e.target.value } })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-bold text-gray-400 uppercase ml-1">User Discount</label>
-                      <div className="flex gap-2">
-                        <select
-                          className="w-24 bg-white border-none rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                          value={editing.userDiscount?.discountType || 'PERCENT'}
-                          onChange={e => setEditing({ ...editing, userDiscount: { ...editing.userDiscount, discountType: e.target.value } })}
-                        >
-                          <option value="PERCENT">%</option>
-                          <option value="FLAT">₹</option>
-                        </select>
-                        <input
-                          className="flex-1 bg-white border-none rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
-                          placeholder="Value"
-                          value={editing.userDiscount?.value || ''}
-                          onChange={e => setEditing({ ...editing, userDiscount: { ...editing.userDiscount, value: e.target.value } })}
-                        />
-                      </div>
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-gray-400 uppercase ml-1">User Discount</label>
+                    <div className="flex gap-2">
+                      <select
+                        className="w-24 bg-white border-none rounded-xl px-2 py-2 text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                        value={editing.userDiscount?.discountType || 'PERCENT'}
+                        onChange={e => setEditing({ ...editing, userDiscount: { ...editing.userDiscount, discountType: e.target.value } })}
+                      >
+                        <option value="PERCENT">%</option>
+                        <option value="FLAT">₹</option>
+                      </select>
+                      <input
+                        className="flex-1 bg-white border-none rounded-xl px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                        placeholder="Value"
+                        value={editing.userDiscount?.value || ''}
+                        onChange={e => setEditing({ ...editing, userDiscount: { ...editing.userDiscount, value: e.target.value } })}
+                      />
                     </div>
                   </div>
                 </div>
@@ -1186,6 +1213,7 @@ export default function Products() {
                 })
               }} 
               price={managingVariants.price}
+              distributorPrice={managingVariants.distributorPrice}
               weight={managingVariants.weight}
             />
           </div>
@@ -1355,11 +1383,91 @@ export default function Products() {
           setToDelete(null)
         }}
       />
+      {bulkDistModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form onSubmit={applyBulkDistPrice} className="bg-white rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-lg font-black text-gray-900">Set Distributor Price (All Products)</h3>
+                <p className="text-[11px] text-gray-500">Applies across products and all variants automatically</p>
+              </div>
+              <button type="button" onClick={() => setBulkDistModalOpen(false)} className="text-gray-400 hover:text-gray-700">✕</button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-gray-500 uppercase">Category Filter</label>
+                <select
+                  value={bulkDistForm.categoryId}
+                  onChange={e => setBulkDistForm({ ...bulkDistForm, categoryId: e.target.value })}
+                  className="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold outline-none"
+                >
+                  <option value="">All Categories (Every Product)</option>
+                  {categories.map(c => (
+                    <option key={c._id} value={c._id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="font-bold text-gray-500 uppercase">Scope</label>
+                <select
+                  value={bulkDistForm.scope}
+                  onChange={e => setBulkDistForm({ ...bulkDistForm, scope: e.target.value })}
+                  className="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold outline-none"
+                >
+                  <option value="ALL">Overwrite All Products & Variants</option>
+                  <option value="UNSET_ONLY">Only Products Without Distributor Price</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-500 uppercase">Pricing Rule</label>
+                  <select
+                    value={bulkDistForm.mode}
+                    onChange={e => setBulkDistForm({ ...bulkDistForm, mode: e.target.value })}
+                    className="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold outline-none"
+                  >
+                    <option value="PERCENT_DISCOUNT">% Off Retailer Price</option>
+                    <option value="FLAT_REDUCTION">₹ Off Retailer Price</option>
+                    <option value="EXACT">Fixed ₹ Price</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-gray-500 uppercase">
+                    {bulkDistForm.mode === 'PERCENT_DISCOUNT' ? 'Discount (%)' : 'Amount (₹)'}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={bulkDistForm.value}
+                    onChange={e => setBulkDistForm({ ...bulkDistForm, value: e.target.value })}
+                    className="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold outline-none"
+                    placeholder="10"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setBulkDistModalOpen(false)} className="px-4 py-2 rounded-xl bg-gray-100 text-xs font-bold">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={bulkDistLoading}
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase disabled:opacity-50"
+              >
+                {bulkDistLoading ? 'Applying…' : 'Apply to Products'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   )
 }
 
-function VariantManager({ product, setEditing, onChanged, editingVariant, setEditingVariant, price = '', weight = '' }) {
+function VariantManager({ product, setEditing, onChanged, editingVariant, setEditingVariant, price = '', distributorPrice = '', weight = '' }) {
   const { notify } = useToast()
   const [attrInput, setAttrInput] = useState('')
   const [valInput, setValInput] = useState({}) // { attrName: 'currentInput' }
@@ -1446,6 +1554,7 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
       await api.post(`/api/products/${product._id}/variants`, {
         attributes: v.attributes,
         price: Number(v.price),
+        distributorPrice: v.distributorPrice !== '' && v.distributorPrice !== undefined ? Number(v.distributorPrice) : (distributorPrice !== '' ? Number(distributorPrice) : undefined),
         mrp: v.mrp ? Number(v.mrp) : undefined,
         stock: Number(v.stock),
         sku: v.sku || undefined,
@@ -1467,6 +1576,7 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
       await api.put(`/api/products/${product._id}/variants/${editingVariant._id}`, {
         ...editingVariant,
         price: Number(editingVariant.price),
+        distributorPrice: editingVariant.distributorPrice !== '' && editingVariant.distributorPrice !== undefined ? Number(editingVariant.distributorPrice) : undefined,
         mrp: editingVariant.mrp ? Number(editingVariant.mrp) : undefined,
         stock: Number(editingVariant.stock),
         weight: Number(editingVariant.weight || 0),
@@ -1544,6 +1654,7 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
       await api.post(`/api/products/${product._id}/variants`, {
         attributes: combo,
         price: Number(price || 0),
+        distributorPrice: distributorPrice !== '' && distributorPrice !== undefined ? Number(distributorPrice) : undefined,
         mrp: product.mrp ? Number(product.mrp) : undefined,
         stock: 0,
         weight: Number(weight || 0),
@@ -1569,6 +1680,7 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
         await api.post(`/api/products/${product._id}/variants`, {
           attributes: combo,
           price: Number(price || 0),
+          distributorPrice: distributorPrice !== '' && distributorPrice !== undefined ? Number(distributorPrice) : undefined,
           mrp: product.mrp ? Number(product.mrp) : undefined,
           stock: 0,
           weight: Number(weight || 0),
@@ -1744,11 +1856,16 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
                 </div>
 
                 {/* Price */}
-                <div className="flex flex-col md:w-[80px]">
+                <div className="flex flex-col md:w-[95px]">
                   <span className="text-[7px] md:hidden font-black text-gray-400 uppercase">Price</span>
                   <div className="text-[12px] font-black text-gray-900">
                     ₹{v.price.toLocaleString()}
                   </div>
+                  {v.distributorPrice != null && (
+                    <div className="text-[9px] font-bold text-indigo-600">
+                      Dist: ₹{Number(v.distributorPrice).toLocaleString()}
+                    </div>
+                  )}
                 </div>
 
                 {/* Stock */}
@@ -1780,7 +1897,8 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
 
               <div className="flex items-center gap-1.5 justify-end md:w-[120px]">
                 <button type="button" onClick={() => setEditingVariant({ 
-                  ...v, 
+                  ...v,
+                  distributorPrice: v.distributorPrice ?? '',
                   attributes: v.attributes instanceof Map ? Object.fromEntries(v.attributes) : (v.attributes || {}),
                   images: (v.images || []).map(img => img.url).join(', ') 
                 })} className="p-1.5 text-blue-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg">
@@ -1826,8 +1944,12 @@ function VariantManager({ product, setEditing, onChanged, editingVariant, setEdi
                 </div>
               ))}
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-gray-400 uppercase">Price</label>
+                <label className="text-[9px] font-bold text-gray-400 uppercase">Retailer Price</label>
                 <input className="w-full bg-gray-50 rounded-xl px-3 py-2 text-xs font-bold" value={editingVariant.price} onChange={e=>setEditingVariant({...editingVariant, price: e.target.value})} required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[9px] font-bold text-indigo-600 uppercase">Distributor Price</label>
+                <input className="w-full bg-indigo-50/50 rounded-xl px-3 py-2 text-xs font-bold" placeholder="Optional" value={editingVariant.distributorPrice ?? ''} onChange={e=>setEditingVariant({...editingVariant, distributorPrice: e.target.value})} />
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-gray-400 uppercase">MRP</label>

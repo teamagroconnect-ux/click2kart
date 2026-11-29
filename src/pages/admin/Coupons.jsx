@@ -10,20 +10,16 @@ export default function Coupons(){
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState({
     code:'', type:'PERCENT', value:'', minAmount:'', minOrderValue:'', maxDiscount:'', expiryDate:'', usageLimit:'',
-    partnerId:'', partnerCommissionPercent:'', maxTotalSales:'', isActive:true, password:''
+    isActive:true
   })
-  const [partners, setPartners] = useState([])
-  const [newPartner, setNewPartner] = useState({ name:'', email:'', phone:'' })
   const [passwordModal, setPasswordModal] = useState({ open: false, coupon: null, action: null })
-  const [partnerDeleteModal, setPartnerDeleteModal] = useState({ open: false, partnerId: null })
   const load = async()=>{ const {data}=await api.get('/api/coupons'); setItems(data) }
-  const loadPartners = async()=>{ const {data}=await api.get('/api/partner-accounts'); setPartners(data) }
-  useEffect(()=>{ load(); loadPartners() }, [])
+  useEffect(()=>{ load() }, [])
 
   const resetForm = () => {
     setForm({
       code:'', type:'PERCENT', value:'', minAmount:'', minOrderValue:'', maxDiscount:'', expiryDate:'', usageLimit:'',
-      partnerId:'', partnerCommissionPercent:'', maxTotalSales:'', isActive:true, password:''
+      isActive:true
     });
     setEditingId(null);
   }
@@ -39,11 +35,7 @@ export default function Coupons(){
       maxDiscount: c.maxDiscount || '',
       expiryDate: c.expiryDate ? new Date(c.expiryDate).toISOString().split('T')[0] : '',
       usageLimit: c.usageLimit || '',
-      partnerId: c.partner?._id || c.partner || '',
-      partnerCommissionPercent: c.partnerCommissionPercent || '',
-      maxTotalSales: c.maxTotalSales || '',
-      isActive: c.isActive,
-      password: c.password || ''
+      isActive: c.isActive
     });
     setExpandedId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -56,10 +48,7 @@ export default function Coupons(){
       value: Number(form.value),
       minOrderValue: form.minOrderValue? Number(form.minOrderValue): Number(form.minAmount || 0),
       maxDiscount: form.maxDiscount? Number(form.maxDiscount): 0,
-      usageLimit: form.usageLimit? Number(form.usageLimit): undefined,
-      partnerCommissionPercent: form.partnerCommissionPercent ? Number(form.partnerCommissionPercent) : undefined,
-      maxTotalSales: form.maxTotalSales ? Number(form.maxTotalSales) : undefined,
-      password: form.password ? String(form.password).trim() : undefined
+      usageLimit: form.usageLimit? Number(form.usageLimit): undefined
     };
 
     if (editingId) {
@@ -73,7 +62,7 @@ export default function Coupons(){
 
   const handleRemove = async (password) => {
     try {
-      const { coupon, action } = passwordModal;
+      const { coupon } = passwordModal;
       // Send password directly in delete request body now
       await api.delete(`/api/coupons/${coupon._id}`, { data: { password } });
       load();
@@ -95,28 +84,6 @@ export default function Coupons(){
     await api.put(`/api/coupons/${c._id}`, { isActive: !c.isActive });
     load();
   }
-  const createPartner = async (e)=> {
-    e.preventDefault()
-    if (!newPartner.name) return
-    const { data } = await api.post('/api/partner-accounts', newPartner)
-    setNewPartner({ name:'', email:'', phone:'' })
-    loadPartners()
-  }
-
-  const deletePartner = (id) => {
-    setPartnerDeleteModal({ open: true, partnerId: id });
-  }
-
-  const handlePartnerDeleteConfirm = async (password) => {
-    try {
-      await api.post('/api/admin/verify-deletion-password', { password });
-      await api.put(`/api/partner-accounts/${partnerDeleteModal.partnerId}`, { isActive: false });
-      setPartnerDeleteModal({ open: false, partnerId: null });
-      loadPartners();
-    } catch (err) {
-      notify('Invalid password or failed to remove partner', 'error');
-    }
-  }
 
   return (
     <>
@@ -127,18 +94,11 @@ export default function Coupons(){
       onConfirm={handleRemove}
       onCancel={() => setPasswordModal({ open: false, coupon: null, action: null })}
     />
-    <PasswordConfirmModal
-      open={partnerDeleteModal.open}
-      title="Remove Partner"
-      message="Enter deletion password to confirm partner removal (coupons linked to this partner will remain but lose the partner link):"
-      onConfirm={handlePartnerDeleteConfirm}
-      onCancel={() => setPartnerDeleteModal({ open: false, partnerId: null })}
-    />
     <div className="space-y-8 max-w-6xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Promotions & Coupons</h1>
-          <p className="text-sm text-gray-500 font-medium">Create discount codes and manage partner commissions.</p>
+          <p className="text-sm text-gray-500 font-medium">Create and manage retailer discount codes.</p>
         </div>
       </div>
 
@@ -189,33 +149,6 @@ export default function Coupons(){
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Expiry Date</label>
                 <input className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" type="date" value={form.expiryDate} onChange={e=>setForm({...form, expiryDate:e.target.value})} />
-              </div>
-              
-              <div className="pt-4 border-t border-gray-50 space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-400">Partner Settings</h4>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Assign Partner</label>
-                  <select className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none appearance-none" value={form.partnerId} onChange={e=>setForm({...form, partnerId:e.target.value})}>
-                    <option value="">No Partner</option>
-                    {partners.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-                  </select>
-                </div>
-                {form.partnerId && (
-                  <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-top-2">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Commission %</label>
-                      <input className="w-full bg-blue-50/50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="5" value={form.partnerCommissionPercent} onChange={e=>setForm({...form, partnerCommissionPercent:e.target.value})} />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Sales Cap</label>
-                      <input className="w-full bg-blue-50/50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="50000" value={form.maxTotalSales} onChange={e=>setForm({...form, maxTotalSales:e.target.value})} />
-                    </div>
-                    <div className="col-span-2 space-y-1">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Partner Portal Password</label>
-                      <input className="w-full bg-emerald-50/50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Set password for partner access" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} />
-                    </div>
-                  </div>
-                )}
               </div>
 
               <button className={`w-full py-4 rounded-2xl text-sm font-black shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-95 ${editingId ? 'bg-blue-600 text-white' : 'bg-gray-900 text-white'}`}>
@@ -276,37 +209,6 @@ export default function Coupons(){
                             <div className="text-sm font-black text-gray-900">{c.usageLimit || '∞'}</div>
                           </div>
                         </div>
-                      </div>
-                      <div className="space-y-3">
-                        <h4 className="text-[9px] font-black uppercase tracking-widest text-gray-400">Partner Stats</h4>
-                        {c.partnerName ? (
-                          <div className="bg-blue-50/50 p-3 rounded-2xl border border-blue-100/50 space-y-2">
-                            <div className="flex justify-between">
-                              <span className="text-[10px] font-bold text-blue-600 uppercase">Partner</span>
-                              <span className="text-xs font-black text-blue-900">{c.partnerName}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-[10px] font-bold text-blue-600 uppercase">Comm.</span>
-                              <span className="text-xs font-black text-blue-900">{c.partnerCommissionPercent}%</span>
-                            </div>
-                            {c.password && (
-                              <div className="flex justify-between">
-                                <span className="text-[10px] font-bold text-emerald-600 uppercase">Portal Pass</span>
-                                <span className="text-xs font-black text-emerald-900">{c.password}</span>
-                              </div>
-                            )}
-                            {c.maxTotalSales > 0 && (
-                              <div className="pt-2 border-t border-blue-100">
-                                <div className="text-[9px] font-bold text-blue-400 uppercase mb-1">Sales Cap Progress</div>
-                                <div className="h-1.5 w-full bg-blue-100 rounded-full overflow-hidden">
-                                  <div className="h-full bg-blue-600 rounded-full" style={{ width: '45%' }}></div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="text-xs text-gray-400 italic font-medium">No partner linked.</div>
-                        )}
                       </div>
                       <div className="col-span-2 pt-4 flex gap-3">
                         <button 

@@ -1,94 +1,94 @@
-import React, { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import api from '../../lib/api'
-import PasswordInput from '../../components/PasswordInput'
-import { CONFIG } from '../../shared/lib/config'
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../../lib/api';
+import PasswordInput from '../../components/PasswordInput';
+import { CONFIG } from '../../shared/lib/config';
 
-export default function PartnerLogin() {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [otp, setOtp] = useState('')
-  const [useOtp, setUseOtp] = useState(false)
-  const [otpSent, setOtpSent] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+export default function DistributorLogin() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [useOtp, setUseOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('partnerToken')
+    const token = localStorage.getItem('distributorToken');
     if (token) {
-      navigate('/partner/dashboard')
+      navigate('/distributor/dashboard');
     }
-  }, [navigate])
+  }, [navigate]);
 
-  const validateEmail = (email) => {
-    return String(email)
+  const validateEmail = (val) => {
+    return String(val)
       .toLowerCase()
       .match(
         /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-      )
-  }
+      );
+  };
 
   const sendOtp = async () => {
     if (!validateEmail(email)) {
-      setError('Please enter a valid email address')
-      return
+      setError('Please enter a valid email address');
+      return;
     }
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
     try {
-      await api.post('/api/public/partner/send-otp', { email })
-      setOtpSent(true)
+      await api.post('/api/public/distributor/send-otp', { email });
+      setOtpSent(true);
     } catch (err) {
-      setError(err?.response?.data?.error || 'Failed to send OTP')
+      setError(err?.response?.data?.error || 'Failed to send OTP');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!validateEmail(email)) {
-      setError('Please enter a valid email address')
-      return
+      setError('Please enter a valid email address');
+      return;
     }
-    if (!password && !otp) return
-    setLoading(true)
-    setError(null)
+    if (!password && !otp) return;
+    setLoading(true);
+    setError(null);
     try {
-      const payload = useOtp ? { otp, email } : { password, email }
-      const { data } = await api.post(`/api/public/partner/login`, payload)
+      const payload = useOtp ? { otp, email } : { password, email };
+      const { data } = await api.post('/api/public/distributor/login', payload);
       if (data.token) {
-        localStorage.setItem('partnerToken', data.token)
-        localStorage.setItem('partnerData', JSON.stringify(data))
+        localStorage.setItem('distributorToken', data.token);
+        localStorage.setItem('distributorData', JSON.stringify(data));
       }
-      navigate('/partner/dashboard')
+      navigate('/distributor/dashboard');
     } catch (err) {
-      setError(err?.response?.data?.error || 'Authentication failed. Please check your credentials.')
+      setError(err?.response?.data?.error || 'Authentication failed. Please check your credentials.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gray-50">
       <div className="max-w-md w-full space-y-8 bg-white p-10 rounded-[2.5rem] shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-500">
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <Link to="/partner" className="inline-flex items-center justify-center">
+            <Link to="/distributor" className="inline-flex items-center justify-center">
               <img src="/layoutlogo.png" alt={CONFIG.BRAND_NAME} className="h-16 object-contain shadow-xl shadow-gray-200 border border-gray-100 rounded-3xl" />
             </Link>
           </div>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Partner Login</h2>
-          <p className="text-sm text-gray-600 font-medium">Access your partner dashboard</p>
+          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Distributor Login</h2>
+          <p className="text-sm text-gray-600 font-medium">Access your distributor warehouse & orders</p>
         </div>
 
         {error && (
           <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl">
             <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 a0 11-18 0 9 9 0 0118 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span className="font-medium">{error}</span>
+            <span className="font-medium text-sm">{error}</span>
           </div>
         )}
 
@@ -101,16 +101,16 @@ export default function PartnerLogin() {
                 type="email"
                 required
                 className="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                placeholder="partner@example.com"
+                placeholder="distributor@example.com"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value.toLowerCase()); setError(null) }}
+                onChange={(e) => { setEmail(e.target.value.toLowerCase()); setError(null); }}
               />
             </div>
 
             <div className="flex gap-2 p-1 bg-gray-100 rounded-2xl">
               <button
                 type="button"
-                onClick={() => { setUseOtp(false); setOtpSent(false) }}
+                onClick={() => { setUseOtp(false); setOtpSent(false); }}
                 className={`flex-1 py-3 text-[11px] font-black uppercase tracking-widest rounded-xl transition-all ${!useOtp ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500'}`}
               >
                 Password
@@ -146,7 +146,7 @@ export default function PartnerLogin() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => { setOtpSent(false); setOtp('') }}
+                      onClick={() => { setOtpSent(false); setOtp(''); }}
                       className="px-4 text-[11px] font-black uppercase text-gray-500 hover:text-indigo-600 transition-all"
                     >
                       Resend
@@ -170,7 +170,7 @@ export default function PartnerLogin() {
                 inputClassName="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(null) }}
+                onChange={(e) => { setPassword(e.target.value); setError(null); }}
               />
             )}
           </div>
@@ -184,16 +184,16 @@ export default function PartnerLogin() {
           </button>
 
           <div className="text-center mt-4">
-            <span className="text-gray-600 font-medium text-sm">Want to become a partner?</span>
-            <Link 
-              to="/partner/onboarding" 
+            <span className="text-gray-600 font-medium text-sm">Want to become a distributor?</span>
+            <Link
+              to="/distributor/onboarding"
               className="text-indigo-600 font-black text-sm ml-2 hover:text-indigo-700 transition-colors"
             >
-              Click here →
+              Apply here →
             </Link>
           </div>
         </form>
       </div>
     </div>
-  )
+  );
 }

@@ -137,7 +137,7 @@ export default function RecommendationModal({ open, items, onClose, onAddToCart 
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight mb-1 sm:mb-2">
                 Perfect <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">Add-ons</span>
               </h3>
-              <p className="text-slate-500 text-xs sm:text-sm font-medium max-w-md mx-auto px-4">Partners often buy these items together. Boost your margins with these picks.</p>
+              <p className="text-slate-500 text-xs sm:text-sm font-medium max-w-md mx-auto px-4">Retailers often buy these items together. Boost your margins with these picks.</p>
             </div>
             
             {/* Items Section */}

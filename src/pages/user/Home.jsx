@@ -147,7 +147,7 @@ export default function Home() {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 180px 24px 140px;
+          padding: 120px 24px 100px;
           overflow: hidden;
           z-index: 1;
         }
@@ -924,7 +924,7 @@ export default function Home() {
               </Link>
               {user ? (
                 <Link to="/profile?tab=credit" className="hm-btn-secondary" style={{ whiteSpace: 'nowrap' }}>
-                  Partner Credit Desk
+                  Retailer Credit Desk
                 </Link>
               ) : (
                 <Link to="/signup" className="hm-btn-secondary" style={{ whiteSpace: 'nowrap' }}>
@@ -935,7 +935,7 @@ export default function Home() {
             {user ? (
               <div className="flex items-center gap-2 pt-2 text-xs font-semibold text-slate-500">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                <span>Signed in as <strong className="text-slate-800">{user.businessName || user.name || 'Authorized Partner'}</strong></span>
+                <span>Signed in as <strong className="text-slate-800">{user.businessName || user.name || 'Authorized Retailer'}</strong></span>
                 <span className="text-slate-400">• Wholesale & Credit Ready</span>
               </div>
             ) : (
@@ -1016,7 +1016,7 @@ export default function Home() {
         <section className="hm-stats-section">
           <div className="hm-stats-inner">
             {[
-              { n: '500+', t: 'Active Partners',       delay: 0   },
+              { n: '500+', t: 'Active Retailers',       delay: 0   },
               { n: '10+',  t: 'Crore Sales Generated', delay: 150 },
               { n: '50+',  t: 'Top Brands',        delay: 300 },
               { n: '1000+', t: 'Products',        delay: 450 },
@@ -1055,7 +1055,7 @@ export default function Home() {
             Dual <em>Credit Lines</em> for Maximum Retail Growth
           </h2>
           <p className="hm-section-sub">
-            Empowering verified partners with institutional purchasing power. Choose between revolving order credit and structured working capital term facilities.
+            Empowering verified retailers with institutional purchasing power. Choose between revolving order credit and structured working capital term facilities.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -1165,7 +1165,7 @@ export default function Home() {
               { num:'01', icon:'🏭', title:'Factory-Direct Stock',   desc:'Source directly from authorized distributors. No middlemen. Guaranteed authentic products at the best margins.' },
               { num:'02', icon:'💳', title:'Dual Credit Lines',      desc:'Revolving trade credit for wholesale catalogue checkout + 1 to 5 months working capital term facilities with daily interest accrual.' },
               { num:'03', icon:'📊', title:'Volume Intelligence',    desc:'Dynamic pricing that rewards scale. The more you buy, the better your margin per unit.' },
-              { num:'04', icon:'🚀', title:'Priority Dispatch',      desc:'Dedicated freight lanes ensure your bulk orders ship first. Sub-48hr processing for verified partners.' },
+              { num:'04', icon:'🚀', title:'Priority Dispatch',      desc:'Dedicated freight lanes ensure your bulk orders ship first. Sub-48hr processing for verified retailers.' },
               { num:'05', icon:'🧾', title:'Clean GST Compliance',   desc:'Every invoice is GST-ready. Maximize your input tax credit on every purchase, automatically.' },
               { num:'06', icon:'🤝', title:'Account Managers',       desc:"A dedicated human who knows your business. Not a chatbot — a real expert in your category." },
             ].map((f, i) => (
@@ -1231,10 +1231,14 @@ export default function Home() {
               )}
             </div>
             {!user && (
-              <div className="flex items-center justify-center gap-2 pt-4 text-xs font-semibold text-slate-500">
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-4 text-xs font-semibold text-slate-500">
                 <span>Already registered with us?</span>
                 <Link to="/login" className="font-black text-violet-700 hover:text-violet-900 underline">
-                  Sign In to Wholesale & Credit Desk →
+                  Retailer Sign In →
+                </Link>
+                <span className="text-slate-300">|</span>
+                <Link to="/distributor/login" className="font-black text-indigo-700 hover:text-indigo-900 underline">
+                  Distributor Login →
                 </Link>
               </div>
             )}

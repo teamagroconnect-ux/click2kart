@@ -339,6 +339,33 @@ export default function OrderConfirmation() {
       <div className="oc-ambient-glow" />
 
       <div className="oc-container">
+        {state?.split && Array.isArray(state?.orders) && state.orders.length > 1 && (
+          <div className="mb-4 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 space-y-2">
+            <div className="text-xs font-black uppercase tracking-wider">
+              ⚡ Smart Inventory Routing — Your cart was automatically split into {state.orders.length} orders
+            </div>
+            <p className="text-xs text-indigo-700">
+              In-stock items from your linked Distributor are being fulfilled directly by your Distributor, and remaining items are fulfilled directly by Admin.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {state.orders.map((sub) => (
+                <Link
+                  key={sub._id}
+                  to={`/order-confirmation/${sub._id}`}
+                  state={{ orderId: sub._id, order: sub, orders: state.orders, split: true, status: state.status }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                    String(sub._id) === String(order?._id)
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                  }`}
+                >
+                  #{String(sub._id).slice(-6).toUpperCase()} · {sub.fulfillmentType === 'DISTRIBUTOR' ? 'Distributor' : 'Admin'} (₹{Number(sub.totalEstimate || 0).toLocaleString()})
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Top Hero Banner */}
         <div className="oc-card oc-hero-card">
           <div className="oc-hero-content">

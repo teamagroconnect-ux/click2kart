@@ -282,7 +282,7 @@ export default function VerifyKyc() {
                     <svg className="w-3.5 h-3.5 text-blue-600 fill-current" viewBox="0 0 24 24">
                       <path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
                     </svg>
-                    <span>VERIFIED PARTNER</span>
+                    <span>VERIFIED RETAILER</span>
                   </span>
                 ) : (
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
@@ -323,9 +323,9 @@ export default function VerifyKyc() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-black text-blue-950">Official Partner Account Verified & Active</h3>
+                    <h3 className="text-sm font-black text-blue-950">Official Retailer Account Verified & Active</h3>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 border border-blue-300">
-                      Verified Partner
+                      Verified Retailer
                     </span>
                   </div>
                   <p className="text-xs text-blue-900/80 mt-1 leading-relaxed">
@@ -341,7 +341,7 @@ export default function VerifyKyc() {
                   <h3 className="text-sm font-bold text-purple-900">Wait for some time, your KYC details are in review. It will be verified soon.</h3>
                   <p className="text-xs text-purple-700 mt-1 leading-relaxed">
                     We have received your KYC application submitted on {kyc.submittedAt ? new Date(kyc.submittedAt).toLocaleDateString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'recently'}. 
-                    Our verification team is cross-checking your PAN and Aadhaar documents. Once approved by administration, your partner ordering access will be automatically unlocked.
+                    Our verification team is cross-checking your PAN and Aadhaar documents. Once approved by administration, your retailer ordering access will be automatically unlocked.
                   </p>
                 </div>
               </div>

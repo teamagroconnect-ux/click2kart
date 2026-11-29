@@ -478,6 +478,8 @@ export default function Enquiry() {
             state: {
               orderId: targetId,
               order: res.data?.order,
+              orders: res.data?.orders,
+              split: !!res.data?.split,
               status: 'SUCCESS',
               paymentMethod
             }
@@ -582,6 +584,8 @@ export default function Enquiry() {
             state: {
               orderId: targetId,
               order: data?.order,
+              orders: data?.orders,
+              split: !!data?.split,
               status: 'SUCCESS',
               paymentMethod: 'CREDIT'
             }

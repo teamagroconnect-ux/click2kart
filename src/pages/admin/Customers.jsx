@@ -91,7 +91,7 @@ export default function Customers() {
               <tr>
                 <th className="px-8 py-5">Customer Profile</th>
                 <th className="px-8 py-5">Contact Info</th>
-                <th className="px-8 py-5">Partner Info</th>
+                <th className="px-8 py-5">Distributor Info</th>
                 <th className="px-8 py-5">Engagement</th>
                 <th className="px-8 py-5">Status</th>
                 <th className="px-8 py-5 text-right">Actions</th>
@@ -109,7 +109,9 @@ export default function Customers() {
                   <td colSpan="6" className="px-8 py-20 text-center text-gray-400 italic font-medium uppercase tracking-[0.2em] text-[10px]">No customers match your criteria.</td>
                 </tr>
               ) : (
-                items.map((c) => (
+                items.map((c) => {
+                  const dist = c.distributor || c.partner;
+                  return (
                   <tr key={c._id} className="group hover:bg-gray-50/30 transition-colors cursor-pointer" onClick={()=>location.href=`/admin/customers/${c._id}`}>
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
@@ -127,10 +129,10 @@ export default function Customers() {
                       <div className="text-xs text-gray-400 font-medium">{c.email || 'No Email Address'}</div>
                     </td>
                     <td className="px-8 py-6">
-                      {c.partner ? (
+                      {dist ? (
                         <div className="space-y-1">
-                          <div className="font-bold text-gray-800 text-xs">{c.partner.name}</div>
-                          <div className="text-[10px] text-gray-500 font-medium">{c.partner.email || c.partner.phone || 'No contact'}</div>
+                          <div className="font-bold text-gray-800 text-xs">{dist.businessName || dist.name}</div>
+                          <div className="text-[10px] text-gray-500 font-medium">{dist.email || dist.phone || 'No contact'}</div>
                         </div>
                       ) : (
                         <div className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">Direct Signup</div>
@@ -180,7 +182,7 @@ export default function Customers() {
                       </div>
                     </td>
                   </tr>
-                ))
+                )})
               )}
             </tbody>
           </table>

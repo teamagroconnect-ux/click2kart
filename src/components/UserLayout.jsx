@@ -8,7 +8,7 @@ import { getImageUrl } from '../lib/cloudinary'
 
 function BlueVerifiedIcon({ cls = "w-3.5 h-3.5" }) {
   return (
-    <svg className={`${cls} text-blue-500 fill-current inline-block flex-shrink-0 drop-shadow-xs`} viewBox="0 0 24 24" aria-label="Verified Partner">
+    <svg className={`${cls} text-blue-500 fill-current inline-block flex-shrink-0 drop-shadow-xs`} viewBox="0 0 24 24" aria-label="Verified Retailer">
       <path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
     </svg>
   );
@@ -152,7 +152,7 @@ export default function UserLayout() {
                 { to: '/', label: 'Dashboard' },
                 { to: '/products', label: 'Catalogue' },
                 { to: '/orders', label: 'Orders' },
-                { to: '/partner', label: 'Partners' }
+                { to: '/distributor', label: 'Distributors' }
               ].map((link) => (
                 <NavLink
                   key={link.to}
@@ -319,14 +319,23 @@ export default function UserLayout() {
                   </div>
                 </div>
               </div>
-              <Link
-                to="/partner"
-                className="inline-flex items-center gap-3 px-6 py-3.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-black text-xs uppercase tracking-[0.25em] shadow-xl shadow-indigo-300 hover:shadow-2xl hover:shadow-indigo-400 hover:scale-105 transition-all active:scale-95 relative overflow-hidden"
-              >
-                <span className="relative z-10">Explore Partner Program</span>
-                <span className="relative z-10">→</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-150%] transition-transform duration-700 hover:translate-x-[150%]" />
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/distributor/login"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border-2 border-indigo-200 text-indigo-700 font-black text-xs uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-50 hover:border-indigo-400 hover:scale-105 transition-all active:scale-95"
+                >
+                  <span>Distributor Login</span>
+                  <span>→</span>
+                </Link>
+                <Link
+                  to="/distributor"
+                  className="inline-flex items-center gap-3 px-6 py-3.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-black text-xs uppercase tracking-[0.22em] shadow-xl shadow-indigo-300 hover:shadow-2xl hover:shadow-indigo-400 hover:scale-105 transition-all active:scale-95 relative overflow-hidden"
+                >
+                  <span className="relative z-10">Distributor Program</span>
+                  <span className="relative z-10">→</span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-150%] transition-transform duration-700 hover:translate-x-[150%]" />
+                </Link>
+              </div>
             </div>
 
             <div className="flex flex-col md:flex-row items-center justify-between gap-8 pt-8 border-t border-gray-100">
@@ -394,7 +403,7 @@ export default function UserLayout() {
       <ConfirmModal
         open={showUpgradeModal}
         title="Feature Available"
-        message="Get App is a partner-only feature. Complete your KYC to enable app installation. Proceed to profile?"
+        message="Get App is available for verified retailers. Complete your KYC to enable app installation. Proceed to profile?"
         onCancel={() => setShowUpgradeModal(false)}
         onConfirm={() => { setShowUpgradeModal(false); navigate('/profile') }}
       />

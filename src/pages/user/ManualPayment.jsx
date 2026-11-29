@@ -80,6 +80,8 @@ export default function ManualPayment() {
         state: {
           orderId: targetId,
           order: data?.order,
+          orders: data?.orders,
+          split: !!data?.split,
           status: 'PENDING_APPROVAL',
           isManual: true,
           utr: utr.trim(),

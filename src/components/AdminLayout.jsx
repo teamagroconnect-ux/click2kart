@@ -53,7 +53,7 @@ const Icon = ({ name }) => (
         <path d="M12 7h.01" />
       </svg>
     )}
-    {name === 'partner' && (
+    {name === 'distributor' && (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
         <circle cx="9" cy="7" r="4" />
@@ -243,12 +243,12 @@ export default function AdminLayout() {
                   Offline Customers
                 </>
               ), 'offline-customers')}
-              {link('/admin/partners', (
+              {link('/admin/distributors', (
                 <>
-                  <Icon name="partner" />
-                  Partners
+                  <Icon name="distributor" />
+                  Distributors
                 </>
-              ), 'partners')}
+              ), 'distributors')}
               {link('/admin/billing', (
                 <>
                   <Icon name="bill" />

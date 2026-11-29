@@ -70,7 +70,7 @@ const ensureRazorpayLoaded = async () => {
 };
 
 /* ── Blue Professional Verified Badge Icon ── */
-export const BlueVerifiedIcon = ({ cls = "w-4 h-4", title = "Verified Partner" }) => (
+export const BlueVerifiedIcon = ({ cls = "w-4 h-4", title = "Verified Retailer" }) => (
   <svg
     className={`${cls} text-blue-500 fill-current inline-block flex-shrink-0 drop-shadow-xs`}
     viewBox="0 0 24 24"
@@ -91,14 +91,14 @@ export const VerifiedPartnerPill = ({ verified = false }) => {
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 shadow-xs shadow-blue-100">
         <BlueVerifiedIcon cls="w-3.5 h-3.5 text-blue-600" />
-        <span>Verified Partner</span>
+        <span>Verified Retailer</span>
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
       <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-      <span>Partner Account</span>
+      <span>Retailer Account</span>
     </span>
   );
 };
@@ -1675,7 +1675,7 @@ export default function Profile() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="pf-display font-black text-lg text-slate-900 leading-tight truncate">
-                      {formData.businessName || user?.name || 'Partner Account'}
+                      {formData.businessName || user?.name || 'Retailer Account'}
                     </h1>
                     <VerifiedPartnerPill verified={user?.kyc?.status === 'VERIFIED' || user?.isKycComplete} />
                     {user?.kyc?.gstin && (
@@ -1744,17 +1744,17 @@ export default function Profile() {
               <Avatar user={user} size="md" />
               <div className="min-w-0">
                 <div className="pf-display font-black text-slate-900 text-sm truncate">
-                  <span className="truncate">{formData.businessName || user?.name || 'Partner Account'}</span>
+                  <span className="truncate">{formData.businessName || user?.name || 'Retailer Account'}</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium truncate">{user?.phone || user?.email}</div>
                 <div className="mt-1">
                   {(user?.kyc?.status === 'VERIFIED' || user?.isKycComplete) ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/80">
                       <BlueVerifiedIcon cls="w-3 h-3 text-blue-600" />
-                      <span>Verified Partner</span>
+                      <span>Verified Retailer</span>
                     </span>
                   ) : (
-                    <span className="text-[10px] text-slate-500 font-bold">● Partner Account</span>
+                    <span className="text-[10px] text-slate-500 font-bold">● Retailer Account</span>
                   )}
                 </div>
               </div>
@@ -1820,7 +1820,7 @@ export default function Profile() {
                         {(user?.kyc?.status === 'VERIFIED' || user?.isKycComplete) && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-blue-300 bg-blue-500/15 px-2.5 py-1 rounded-full border border-blue-400/30">
                             <BlueVerifiedIcon cls="w-3 h-3 text-blue-400" />
-                            <span>Verified Partner</span>
+                            <span>Verified Retailer</span>
                           </span>
                         )}
                       </div>
@@ -1829,7 +1829,7 @@ export default function Profile() {
                         <h2 className="pf-display font-black text-2xl sm:text-3xl lg:text-4xl tracking-tight text-white flex items-center gap-2 flex-wrap">
                           <span>Welcome back,</span>
                           <span className="bg-gradient-to-r from-violet-200 via-indigo-200 to-emerald-200 bg-clip-text text-transparent">
-                            {user?.name || formData.businessName || 'Partner'}
+                            {user?.name || formData.businessName || 'Retailer'}
                           </span>
                           <span className="inline-block hover:rotate-12 transition-transform origin-bottom-right">👋</span>
                         </h2>
@@ -1922,7 +1922,7 @@ export default function Profile() {
                       <div className="min-w-0">
                         <div className="text-[10px] uppercase font-bold text-slate-400 leading-tight">Verification</div>
                         <div className="text-xs font-black text-slate-200 truncate">
-                          {(user?.kyc?.status === 'VERIFIED' || user?.isKycComplete) ? 'KYC Verified ✓' : 'Business Partner'}
+                          {(user?.kyc?.status === 'VERIFIED' || user?.isKycComplete) ? 'KYC Verified ✓' : 'Business Retailer'}
                         </div>
                       </div>
                     </div>
@@ -2151,7 +2151,7 @@ export default function Profile() {
                             )}
                           </div>
                           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-1">
-                            Partner Credit Facilities & Capital
+                            Retailer Credit Facilities & Capital
                           </h2>
                           <p className="text-xs text-slate-400 max-w-xl">
                             Unified financing power covering instant wholesale order trade lines and direct business capital. 1 linked bank account and 1 automated mandate manages both facilities.
@@ -2272,7 +2272,7 @@ export default function Profile() {
                       </div>
                       <h3 className="pf-display font-black text-xl text-slate-900">Trade Credit Facility for Wholesale Orders</h3>
                       <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
-                        Trade Credit allows verified partners to order wholesale catalogue inventory without upfront cash.
+                        Trade Credit allows verified retailers to order wholesale catalogue inventory without upfront cash.
                         Dues can be cleared within the agreed revolving billing cycle via online gateway or bank transfer.
                       </p>
                       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 text-left text-xs space-y-2 text-slate-700">
@@ -2301,7 +2301,7 @@ export default function Profile() {
                 <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="pf-display font-black text-xl text-slate-800">Partner Credit Facility</h2>
+                      <h2 className="pf-display font-black text-xl text-slate-800">Retailer Credit Facility</h2>
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Active Account
                       </span>
@@ -3003,7 +3003,7 @@ export default function Profile() {
                                     💼
                                   </div>
                                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <span>✓ Pre-Qualified Partner</span>
+                                    <span>✓ Pre-Qualified Retailer</span>
                                   </div>
                                   <h3 className="pf-display font-black text-xl text-slate-900">Working Capital Credit Facility</h3>
                                   <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
@@ -3050,7 +3050,7 @@ export default function Profile() {
                                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                                   <span>KYC Verification Required</span>
                                 </div>
-                                <h3 className="pf-display font-black text-xl text-slate-900">Complete Your Partner KYC</h3>
+                                <h3 className="pf-display font-black text-xl text-slate-900">Complete Your Retailer KYC</h3>
                                 <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
                                   Complete your 3-step structured business verification to activate wholesale ordering and apply for high-limit business working capital facilities.
                                 </p>
@@ -3469,7 +3469,7 @@ export default function Profile() {
                                     💼
                                   </div>
                                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <span>✓ Pre-Qualified Partner</span>
+                                    <span>✓ Pre-Qualified Retailer</span>
                                   </div>
                                   <h3 className="pf-display font-black text-xl text-slate-900">Working Capital Credit Facility</h3>
                                   <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
@@ -3542,7 +3542,7 @@ export default function Profile() {
                                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                                   <span>KYC Verification Required</span>
                                 </div>
-                                <h3 className="pf-display font-black text-xl text-slate-900">Complete Your Partner KYC</h3>
+                                <h3 className="pf-display font-black text-xl text-slate-900">Complete Your Retailer KYC</h3>
                                 <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
                                   Complete your 3-step structured business verification to activate wholesale ordering and apply for high-limit business working capital facilities.
                                 </p>
@@ -4384,7 +4384,7 @@ export default function Profile() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div>
                     <h2 className="pf-display font-black text-xl text-slate-800 tracking-tight">Business Profile & KYC Records</h2>
-                    <p className="text-slate-400 text-xs mt-0.5">Verified partner identity records, GSTIN, and encrypted compliance documents</p>
+                    <p className="text-slate-400 text-xs mt-0.5">Verified retailer identity records, GSTIN, and encrypted compliance documents</p>
                   </div>
                   <Link
                     to="/verify-kyc"
@@ -4443,7 +4443,7 @@ export default function Profile() {
                           <h4 className="font-black text-blue-950 text-sm">KYC Verified & Officially Locked</h4>
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 border border-blue-300">
                             <BlueVerifiedIcon cls="w-3 h-3 text-blue-600" />
-                            Verified Partner
+                            Verified Retailer
                           </span>
                         </div>
                         <p className="text-xs text-blue-900/80 mt-0.5 font-medium leading-relaxed">
@@ -5812,7 +5812,7 @@ export default function Profile() {
                   className="mt-0.5 rounded border-amber-300 text-violet-600 focus:ring-violet-500 w-4 h-4"
                 />
                 <span className="leading-relaxed">
-                  I accept the Business Credit Line Facility terms. I understand that interest accrues daily on outstanding principal at 18% p.a., instalments will be due according to the amortization schedule, and performance records are maintained for partner credit standing.
+                  I accept the Business Credit Line Facility terms. I understand that interest accrues daily on outstanding principal at 18% p.a., instalments will be due according to the amortization schedule, and performance records are maintained for retailer credit standing.
                 </span>
               </label>
             </div>

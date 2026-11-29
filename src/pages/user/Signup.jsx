@@ -25,7 +25,7 @@ export default function Signup() {
   const [loading, setLoading] = useState(false)
   const [validatingInviteCode, setValidatingInviteCode] = useState(false)
   const [validInviteCode, setValidInviteCode] = useState(null) // null = not validated, true/false = validated
-  const [partnerName, setPartnerName] = useState('')
+  const [distributorName, setDistributorName] = useState('')
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -35,21 +35,21 @@ export default function Signup() {
   })
   const [otp, setOtp] = useState('')
   
-  // Validate invite code when user types
+  // Validate Distributor ID when user types
   const validateInviteCode = async (code) => {
     if (!code.trim()) {
       setValidInviteCode(null)
-      setPartnerName('')
+      setDistributorName('')
       return
     }
     setValidatingInviteCode(true)
     try {
       const response = await api.get('/api/public/validate-invite-code', { params: { code: code.trim() } })
       setValidInviteCode(true)
-      setPartnerName(response.data.partnerName)
+      setDistributorName(response.data.distributorName || response.data.businessName || response.data.partnerName || '')
     } catch (err) {
       setValidInviteCode(false)
-      setPartnerName('')
+      setDistributorName('')
     } finally {
       setValidatingInviteCode(false)
     }
@@ -66,7 +66,7 @@ export default function Signup() {
       const errorMsg = err?.response?.data?.error || 'Failed to send OTP'
       if (errorMsg === 'invalid_invite_code') {
         setValidInviteCode(false)
-        setPartnerName('')
+        setDistributorName('')
       }
       notify(errorMsg, 'error')
     } finally {
@@ -192,26 +192,26 @@ export default function Signup() {
                 />
               </div>
               <div className="group">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1 mb-1 block">Invite Code (Optional)</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1 mb-1 block">Distributor ID (Optional)</label>
                 <input
                   name="inviteCode"
                   type="text"
                   className={`w-full bg-violet-50 border-none rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-violet-500 transition-all ${validInviteCode === false ? 'ring-2 ring-red-500' : validInviteCode === true ? 'ring-2 ring-green-500' : ''}`}
-                  placeholder="Partner invite code"
+                  placeholder="4-digit Distributor ID"
                   value={formData.inviteCode}
                   onChange={handleChange}
                 />
                 {validatingInviteCode && (
-                  <div className="mt-2 text-xs text-gray-500">Checking invite code...</div>
+                  <div className="mt-2 text-xs text-gray-500">Checking Distributor ID...</div>
                 )}
-                {validInviteCode === true && partnerName && (
+                {validInviteCode === true && distributorName && (
                   <div className="mt-2 text-xs text-green-600 font-semibold">
-                    ✓ Invited by {partnerName}
+                    ✓ Linked to Distributor: {distributorName}
                   </div>
                 )}
                 {validInviteCode === false && (
                   <div className="mt-2 text-xs text-red-600 font-semibold">
-                    ✗ Invalid invite code
+                    ✗ Invalid Distributor ID
                   </div>
                 )}
               </div>

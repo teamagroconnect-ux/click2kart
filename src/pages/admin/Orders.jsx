@@ -7,6 +7,7 @@ export default function Orders(){
   const { notify } = useToast()
   const [items, setItems] = useState([])
   const [status, setStatus] = useState('')
+  const [orderScope, setOrderScope] = useState('') // '' | 'DISTRIBUTOR_PO' | 'RETAILER_DIST' | 'RETAILER_ADMIN'
   const [billQuery, setBillQuery] = useState('')
   const [billResults, setBillResults] = useState([])
   const [page, setPage] = useState(1)
@@ -98,7 +99,17 @@ export default function Orders(){
   const load = async (p = 1) => {
     setLoading(true)
     try {
-      const { data } = await api.get('/api/orders', { params: { status: status || undefined, page: p, limit } })
+      const params = { status: status || undefined, page: p, limit }
+      if (orderScope === 'DISTRIBUTOR_PO') {
+        params.orderSource = 'DISTRIBUTOR'
+      } else if (orderScope === 'RETAILER_DIST') {
+        params.orderSource = 'RETAILER'
+        params.fulfillmentType = 'DISTRIBUTOR'
+      } else if (orderScope === 'RETAILER_ADMIN') {
+        params.orderSource = 'RETAILER'
+        params.fulfillmentType = 'ADMIN'
+      }
+      const { data } = await api.get('/api/orders', { params })
       setItems(data.items || [])
       setPage(p)
     } catch {
@@ -156,7 +167,7 @@ export default function Orders(){
     return () => socket.disconnect();
   }, [page]);
 
-  useEffect(()=>{ load(1) }, [status])
+  useEffect(()=>{ load(1) }, [status, orderScope])
   const update = async(id, s)=>{ 
     setActionLoading(`${id}-${s}`)
     try {
@@ -197,7 +208,22 @@ export default function Orders(){
             Manage your store orders and track customer purchases.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative">
+            <select
+              className="appearance-none bg-white border border-gray-200 text-gray-900 text-sm rounded-xl pl-4 pr-10 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm transition-all"
+              value={orderScope}
+              onChange={e => setOrderScope(e.target.value)}
+            >
+              <option value="">All Order Types</option>
+              <option value="RETAILER_ADMIN">Retailer → Direct Admin</option>
+              <option value="RETAILER_DIST">Retailer → Distributor Routed</option>
+              <option value="DISTRIBUTOR_PO">Distributor Restock POs</option>
+            </select>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
           <div className="relative">
             <select
               className="appearance-none bg-white border border-gray-200 text-gray-900 text-sm rounded-xl pl-4 pr-10 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm transition-all"
@@ -331,15 +357,17 @@ export default function Orders(){
                           className="px-6 py-4 cursor-pointer hover:bg-blue-50/50 rounded-xl transition-colors"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openCustomerDetail(o.customer);
+                            if (o.orderSource !== 'DISTRIBUTOR') openCustomerDetail(o.customer);
                           }}
-                          title="Click to view retailer account & KYC details"
+                          title={o.orderSource === 'DISTRIBUTOR' ? 'Distributor Wholesale PO' : 'Click to view retailer account & KYC details'}
                         >
                           <div className="font-bold text-gray-900 group flex items-center gap-1.5">
-                            <span>{o.customer.name}</span>
-                            <span className="text-[10px] text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">ℹ️ Details</span>
+                            <span>{o.orderSource === 'DISTRIBUTOR' ? (o.distributorBuyer?.businessName || o.distributorBuyer?.name || o.customer?.name) : o.customer?.name}</span>
+                            {o.orderSource !== 'DISTRIBUTOR' && (
+                              <span className="text-[10px] text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">ℹ️ Details</span>
+                            )}
                           </div>
-                          <div className="text-[11px] text-gray-400 font-medium tracking-tight">{o.customer.phone}</div>
+                          <div className="text-[11px] text-gray-400 font-medium tracking-tight">{o.customer?.phone || o.distributorBuyer?.phone}</div>
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -351,6 +379,26 @@ export default function Orders(){
                             }`}>
                               {(o.deliveryChannel === 'LOCAL_DELIVERY' && !o.shipping?.waybill) ? 'Local' : 'Delhivery'}
                             </span>
+                            {o.orderSource === 'DISTRIBUTOR' ? (
+                              <>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                  Distributor Restock PO
+                                </span>
+                                {o.distributorStockAdded && (
+                                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    Inventory Credited
+                                  </span>
+                                )}
+                              </>
+                            ) : o.fulfillmentType === 'DISTRIBUTOR' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                                Distributor: {o.assignedDistributor?.businessName || o.assignedDistributor?.name || 'Assigned'}
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-gray-100 text-gray-600 border border-gray-200">
+                                Direct Admin
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="px-6 py-4">

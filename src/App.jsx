@@ -9,7 +9,7 @@ import Billing from './pages/admin/Billing.jsx'
 import Orders from './pages/admin/Orders.jsx'
 import PaymentVerification from './pages/admin/PaymentVerification.jsx'
 import Coupons from './pages/admin/Coupons.jsx'
-import Partners from './pages/admin/Partners.jsx'
+import Distributors from './pages/admin/Distributors.jsx'
 import Settings from './pages/admin/Settings.jsx'
 import Retailers from './pages/admin/Retailers.jsx'
 import RetailerDetail from './pages/admin/RetailerDetail.jsx'
@@ -34,8 +34,8 @@ import UserBrands from './pages/user/Brands.jsx'
 import UserCategories from './pages/user/Categories.jsx'
 import ProductDetail from './pages/user/ProductDetail.jsx'
 import Enquiry from './pages/user/Enquiry.jsx'
-import PartnerLayout from './components/PartnerLayout.jsx'
-import PartnerProtectedRoute from './components/PartnerProtectedRoute.jsx'
+import DistributorLayout from './components/DistributorLayout.jsx'
+import DistributorProtectedRoute from './components/DistributorProtectedRoute.jsx'
 import UserLayout from './components/UserLayout.jsx'
 import UserLogin from './pages/user/Login.jsx'
 import UserSignup from './pages/user/Signup.jsx'
@@ -49,16 +49,18 @@ import ManualPayment from './pages/user/ManualPayment.jsx'
 import OrderConfirmation from './pages/user/OrderConfirmation.jsx'
 import PrivacyPolicy from './pages/user/PrivacyPolicy.jsx'
 import TermsOfService from './pages/user/TermsOfService.jsx'
-import PartnerLogin from './pages/partner/Login.jsx'
-import PartnerDashboard from './pages/partner/Dashboard.jsx'
-import PartnerLanding from './pages/partner/Landing.jsx'
-import PartnerOnboarding from './pages/partner/Onboarding.jsx'
-import PartnerProfile from './pages/partner/Profile.jsx'
-import MyCoupons from './pages/partner/MyCoupons.jsx'
-import MyRetailers from './pages/partner/MyBusinesses.jsx'
-import Earnings from './pages/partner/Earnings.jsx'
-import ReferredOrders from './pages/partner/ReferredOrders.jsx'
-import PartnerVerify from './pages/partner/Verify.jsx'
+import DistributorLogin from './pages/distributor/Login.jsx'
+import DistributorDashboard from './pages/distributor/Dashboard.jsx'
+import DistributorLanding from './pages/distributor/Landing.jsx'
+import DistributorOnboarding from './pages/distributor/Onboarding.jsx'
+import DistributorProfile from './pages/distributor/Profile.jsx'
+import DistributorCatalog from './pages/distributor/Catalog.jsx'
+import DistributorCart from './pages/distributor/Cart.jsx'
+import DistributorPurchaseOrders from './pages/distributor/PurchaseOrders.jsx'
+import DistributorInventory from './pages/distributor/Inventory.jsx'
+import DistributorRoutedOrders from './pages/distributor/RoutedOrders.jsx'
+import DistributorMyRetailers from './pages/distributor/MyRetailers.jsx'
+import DistributorVerify from './pages/distributor/Verify.jsx'
 
 export default function App() {
   return (
@@ -81,7 +83,7 @@ export default function App() {
         <Route path="orders" element={<Orders />} />
         <Route path="payment-verification" element={<PaymentVerification />} />
         <Route path="coupons" element={<Coupons />} />
-        <Route path="partners" element={<Partners />} />
+        <Route path="distributors" element={<Distributors />} />
         <Route path="retailers" element={<Retailers />} />
         <Route path="retailers/:id" element={<RetailerDetail />} />
         <Route path="kyc-verification" element={<KycVerification />} />
@@ -126,25 +128,26 @@ export default function App() {
         <Route path="terms-of-service" element={<TermsOfService />} />
       </Route>
 
-      <Route path="/partner" element={<PartnerLanding />} />
-      <Route path="/partner/login" element={<PartnerLogin />} />
-      <Route path="/partner/onboarding" element={<PartnerOnboarding />} />
-      <Route path="/partner/verify/:id" element={<PartnerVerify />} />
+      <Route path="/distributor" element={<DistributorLanding />} />
+      <Route path="/distributor/login" element={<DistributorLogin />} />
+      <Route path="/distributor/onboarding" element={<DistributorOnboarding />} />
+      <Route path="/distributor/verify/:id" element={<DistributorVerify />} />
       <Route
-        path="/partner/dashboard"
+        path="/distributor/dashboard"
         element={
-          <PartnerProtectedRoute>
-            <PartnerLayout />
-          </PartnerProtectedRoute>
+          <DistributorProtectedRoute>
+            <DistributorLayout />
+          </DistributorProtectedRoute>
         }
       >
-        <Route index element={<PartnerDashboard />} />
-        <Route path="my-coupons" element={<MyCoupons />} />
-        <Route path="my-retailers" element={<MyRetailers />} />
-        <Route path="earnings" element={<Earnings />} />
-        <Route path="orders" element={<ReferredOrders />} />
-        <Route path="add-business" element={<UserSignup />} />
-        <Route path="profile" element={<PartnerProfile />} />
+        <Route index element={<DistributorDashboard />} />
+        <Route path="shop" element={<DistributorCatalog />} />
+        <Route path="cart" element={<DistributorCart />} />
+        <Route path="purchase-orders" element={<DistributorPurchaseOrders />} />
+        <Route path="inventory" element={<DistributorInventory />} />
+        <Route path="orders" element={<DistributorRoutedOrders />} />
+        <Route path="my-retailers" element={<DistributorMyRetailers />} />
+        <Route path="profile" element={<DistributorProfile />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" />} />

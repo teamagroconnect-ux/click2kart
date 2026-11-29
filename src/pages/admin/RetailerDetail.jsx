@@ -13,8 +13,8 @@ export default function RetailerDetail() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [formData, setFormData] = useState(null)
-  const [partnerForm, setPartnerForm] = useState(null)
-  const [partnerError, setPartnerError] = useState('')
+  const [distributorForm, setDistributorForm] = useState(null)
+  const [distributorError, setDistributorError] = useState('')
   const [saving, setSaving] = useState(false)
   const [previewDoc, setPreviewDoc] = useState(null)
   const load = async () => {
@@ -22,6 +22,7 @@ export default function RetailerDetail() {
     try {
       const { data } = await api.get(`/api/admin/customers/${id}`)
       setData(data)
+      const distObj = data.distributor || data.partner
       setFormData({
         name: data.user.name || '',
         phone: data.user.phone || '',
@@ -35,26 +36,26 @@ export default function RetailerDetail() {
           city: data.user.kyc?.city || '',
           addressLine1: data.user.kyc?.addressLine1 || '',
           addressLine2: data.user.kyc?.addressLine2 || '',
-          partnerInviteCode: data.user.kyc?.partnerInviteCode || ''
+          distributorInviteCode: data.user.kyc?.distributorInviteCode || data.user.kyc?.partnerInviteCode || ''
         },
         deliverySettings: {
           delhiveryEnabled: data.user.deliverySettings?.delhiveryEnabled ?? true,
           localDeliveryEnabled: data.user.deliverySettings?.localDeliveryEnabled ?? false
         }
       })
-      setPartnerForm(data.partner ? {
-        name: data.partner.name || '',
-        email: data.partner.email || '',
-        phone: data.partner.phone || '',
-        businessName: data.partner.businessName || '',
-        gstNumber: data.partner.gstNumber || '',
-        panNumber: data.partner.panNumber || '',
-        address: data.partner.address || '',
-        city: data.partner.city || '',
-        district: data.partner.district || '',
-        state: data.partner.state || '',
-        pincode: data.partner.pincode || '',
-        inviteCode: data.partner.inviteCode || ''
+      setDistributorForm(distObj ? {
+        name: distObj.name || '',
+        email: distObj.email || '',
+        phone: distObj.phone || '',
+        businessName: distObj.businessName || '',
+        gstNumber: distObj.gstNumber || '',
+        panNumber: distObj.panNumber || '',
+        address: distObj.address || '',
+        city: distObj.city || '',
+        district: distObj.district || '',
+        state: distObj.state || '',
+        pincode: distObj.pincode || '',
+        inviteCode: distObj.inviteCode || ''
       } : null)
     } finally {
       setLoading(false)
@@ -79,8 +80,8 @@ export default function RetailerDetail() {
 
   const handleSave = async () => {
     if (!formData) return
-    if (formData.kyc?.partnerInviteCode && !/^\d{4}$/.test(formData.kyc.partnerInviteCode)) {
-      notify('Partner invite code must be a 4-digit number', 'error')
+    if (formData.kyc?.distributorInviteCode && !/^\d{4}$/.test(formData.kyc.distributorInviteCode)) {
+      notify('Distributor ID must be a 4-digit number', 'error')
       return
     }
 
@@ -91,11 +92,11 @@ export default function RetailerDetail() {
         email: formData.email,
         phone: formData.phone,
         kyc: formData.kyc,
-        partnerInviteCode: formData.kyc?.partnerInviteCode || '',
+        distributorInviteCode: formData.kyc?.distributorInviteCode || '',
         deliverySettings: formData.deliverySettings
       }
-      if (partnerForm) {
-        payload.partnerUpdate = partnerForm
+      if (distributorForm) {
+        payload.distributorUpdate = distributorForm
       }
       await api.put(`/api/admin/customers/${id}`, payload)
       notify('Retailer updated successfully', 'success')
@@ -110,24 +111,24 @@ export default function RetailerDetail() {
 
   useEffect(() => {
     if (!editMode || !formData) return
-    const code = String(formData.kyc?.partnerInviteCode || '').trim()
+    const code = String(formData.kyc?.distributorInviteCode || '').trim()
     if (!/^\d{4}$/.test(code)) {
-      setPartnerForm(null)
+      setDistributorForm(null)
       if (!code) {
-        setPartnerError('')
+        setDistributorError('')
       } else {
-        setPartnerError('Enter a valid 4-digit partner invite code')
+        setDistributorError('Enter a valid 4-digit distributor ID')
       }
       return
     }
 
     let cancelled = false
-    const fetchPartner = async () => {
-      setPartnerError('')
+    const fetchDistributor = async () => {
+      setDistributorError('')
       try {
-        const { data } = await api.get(`/api/admin/partners/invite/${code}`)
+        const { data } = await api.get(`/api/admin/distributors/invite/${code}`)
         if (cancelled) return
-        setPartnerForm({
+        setDistributorForm({
           name: data.name || '',
           email: data.email || '',
           phone: data.phone || '',
@@ -143,14 +144,14 @@ export default function RetailerDetail() {
         })
       } catch (err) {
         if (cancelled) return
-        setPartnerForm(null)
-        setPartnerError(err?.response?.status === 404 ? 'No partner found with this invite code' : 'Failed to load partner details')
+        setDistributorForm(null)
+        setDistributorError(err?.response?.status === 404 ? 'No distributor found with this Distributor ID' : 'Failed to load distributor details')
       }
     }
 
-    fetchPartner()
+    fetchDistributor()
     return () => { cancelled = true }
-  }, [editMode, formData])
+  }, [editMode, formData?.kyc?.distributorInviteCode])
 
   const approve = async () => {
     await api.post(`/api/admin/customers/${id}/approve`)
@@ -168,7 +169,8 @@ export default function RetailerDetail() {
     </div>
   )
   if (!data) return <div className="p-8">Not found</div>
-  const { user, orders, bills, partner } = data
+  const { user, orders, bills } = data
+  const distributor = data.distributor || data.partner
   return (
     <>
       <div className="max-w-6xl mx-auto p-8 space-y-8">
@@ -227,8 +229,8 @@ export default function RetailerDetail() {
           <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
             <div className="flex items-center justify-between gap-4 mb-6">
               <div>
-                <h3 className="text-lg font-black text-gray-900">Edit Retailer & Partner Details</h3>
-                <p className="text-sm text-gray-500">Update retailer details, KYC fields, and partner assignment.</p>
+                <h3 className="text-lg font-black text-gray-900">Edit Retailer & Distributor Details</h3>
+                <p className="text-sm text-gray-500">Update retailer details, KYC fields, and distributor assignment.</p>
               </div>
               <button
                 type="button"
@@ -257,13 +259,13 @@ export default function RetailerDetail() {
               />
               <div>
                 <FormField
-                  label="Partner Invite Code"
-                  value={formData.kyc.partnerInviteCode}
-                  onChange={(value) => setFormData(prev => ({ ...prev, kyc: { ...prev.kyc, partnerInviteCode: value } }))}
+                  label="Distributor ID"
+                  value={formData.kyc.distributorInviteCode}
+                  onChange={(value) => setFormData(prev => ({ ...prev, kyc: { ...prev.kyc, distributorInviteCode: value } }))}
                   placeholder="4-digit code"
                 />
-                <p className="text-[11px] text-gray-500 mt-2">Enter a 4-digit partner invite code to auto-fill partner details.</p>
-                {partnerError && <p className="text-[11px] text-rose-600 mt-2">{partnerError}</p>}
+                <p className="text-[11px] text-gray-500 mt-2">Enter a 4-digit distributor ID to link and auto-fill distributor details.</p>
+                {distributorError && <p className="text-[11px] text-rose-600 mt-2">{distributorError}</p>}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
@@ -339,20 +341,20 @@ export default function RetailerDetail() {
                 </div>
               </div>
             </div>
-            {partnerForm ? (
+            {distributorForm ? (
               <div className="mt-8">
-                <h4 className="text-base font-black text-gray-900 mb-4">Partner Details</h4>
+                <h4 className="text-base font-black text-gray-900 mb-4">Distributor Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField label="Partner Name" value={partnerForm.name} onChange={(value) => setPartnerForm(prev => ({ ...prev, name: value }))} />
-                  <FormField label="Partner Email" value={partnerForm.email} onChange={(value) => setPartnerForm(prev => ({ ...prev, email: value }))} />
-                  <FormField label="Partner Phone" value={partnerForm.phone} onChange={(value) => setPartnerForm(prev => ({ ...prev, phone: value }))} />
-                  <FormField label="Partner Business Name" value={partnerForm.businessName} onChange={(value) => setPartnerForm(prev => ({ ...prev, businessName: value }))} />
-                  <FormField label="Partner GST Number" value={partnerForm.gstNumber} onChange={(value) => setPartnerForm(prev => ({ ...prev, gstNumber: value }))} />
-                  <FormField label="Partner PAN Number" value={partnerForm.panNumber} onChange={(value) => setPartnerForm(prev => ({ ...prev, panNumber: value }))} />
-                  <FormField label="Partner Address" value={partnerForm.address} onChange={(value) => setPartnerForm(prev => ({ ...prev, address: value }))} />
-                  <FormField label="Partner City" value={partnerForm.city} onChange={(value) => setPartnerForm(prev => ({ ...prev, city: value }))} />
-                  <FormField label="Partner State" value={partnerForm.state} onChange={(value) => setPartnerForm(prev => ({ ...prev, state: value }))} />
-                  <FormField label="Partner Pincode" value={partnerForm.pincode} onChange={(value) => setPartnerForm(prev => ({ ...prev, pincode: value }))} />
+                  <FormField label="Distributor Name" value={distributorForm.name} onChange={(value) => setDistributorForm(prev => ({ ...prev, name: value }))} />
+                  <FormField label="Distributor Email" value={distributorForm.email} onChange={(value) => setDistributorForm(prev => ({ ...prev, email: value }))} />
+                  <FormField label="Distributor Phone" value={distributorForm.phone} onChange={(value) => setDistributorForm(prev => ({ ...prev, phone: value }))} />
+                  <FormField label="Distributor Business Name" value={distributorForm.businessName} onChange={(value) => setDistributorForm(prev => ({ ...prev, businessName: value }))} />
+                  <FormField label="Distributor GST Number" value={distributorForm.gstNumber} onChange={(value) => setDistributorForm(prev => ({ ...prev, gstNumber: value }))} />
+                  <FormField label="Distributor PAN Number" value={distributorForm.panNumber} onChange={(value) => setDistributorForm(prev => ({ ...prev, panNumber: value }))} />
+                  <FormField label="Distributor Address" value={distributorForm.address} onChange={(value) => setDistributorForm(prev => ({ ...prev, address: value }))} />
+                  <FormField label="Distributor City" value={distributorForm.city} onChange={(value) => setDistributorForm(prev => ({ ...prev, city: value }))} />
+                  <FormField label="Distributor State" value={distributorForm.state} onChange={(value) => setDistributorForm(prev => ({ ...prev, state: value }))} />
+                  <FormField label="Distributor Pincode" value={distributorForm.pincode} onChange={(value) => setDistributorForm(prev => ({ ...prev, pincode: value }))} />
                 </div>
               </div>
             ) : null}
@@ -486,15 +488,15 @@ export default function RetailerDetail() {
           </div>
         </div>
 
-        {partner && (
+        {distributor && (
           <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-            <h3 className="text-lg font-black text-gray-900 italic mb-6">Partner Details</h3>
+            <h3 className="text-lg font-black text-gray-900 italic mb-6">Distributor Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <KycItem label="Partner Name" value={partner.name} />
-              <KycItem label="Partner Email" value={partner.email} />
-              <KycItem label="Partner Phone" value={partner.phone} />
-              <KycItem label="Invite Code" value={partner.inviteCode} />
-              <KycItem label="GST Number" value={partner.gstNumber} />
+              <KycItem label="Distributor Name" value={distributor.name} />
+              <KycItem label="Distributor Email" value={distributor.email} />
+              <KycItem label="Distributor Phone" value={distributor.phone} />
+              <KycItem label="Distributor ID" value={distributor.inviteCode} />
+              <KycItem label="GST Number" value={distributor.gstNumber} />
             </div>
           </div>
         )}

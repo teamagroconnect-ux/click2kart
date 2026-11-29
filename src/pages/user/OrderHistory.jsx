@@ -356,7 +356,7 @@ export default function OrderHistory() {
                   Wholesale Procurement
                 </span>
                 <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/15">
-                  Welcome Back, {user?.name || 'Partner'}
+                  Welcome Back, {user?.name || 'Retailer'}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">
@@ -542,6 +542,16 @@ export default function OrderHistory() {
                               <span>🚚 Local Express Fleet</span>
                             </span>
                           ) : null}
+
+                          {order.fulfillmentType === 'DISTRIBUTOR' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                              <span>🏢 Fulfilled by Distributor{order.assignedDistributor?.businessName || order.assignedDistributor?.name ? `: ${order.assignedDistributor.businessName || order.assignedDistributor.name}` : ''}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              <span>🏭 Direct Admin Fulfillment</span>
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">

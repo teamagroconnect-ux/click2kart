@@ -5,7 +5,7 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token') || localStorage.getItem('partnerToken')
+  const token = localStorage.getItem('token') || localStorage.getItem('distributorToken')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -24,10 +24,10 @@ function isCredentialAuthRequest(config) {
     '/api/auth/customer/verify-otp',
     '/api/auth/customer/forgot-password',
     '/api/auth/customer/reset-password',
-    '/api/public/partner/login',
-    '/api/public/partner/change-password',
-    '/api/public/partner/forgot-password',
-    '/api/public/partner/reset-password'
+    '/api/public/distributor/login',
+    '/api/public/distributor/change-password',
+    '/api/public/distributor/forgot-password',
+    '/api/public/distributor/reset-password'
   ]
   return suffixes.some((s) => p === s || p.endsWith(s))
 }
@@ -43,16 +43,15 @@ api.interceptors.response.use(
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       localStorage.removeItem('userPhone')
-      
-      const isPartner = localStorage.getItem('partnerToken') || location.pathname.startsWith('/partner')
-      localStorage.removeItem('partnerToken')
-      localStorage.removeItem('partnerData')
+
+      const isDistributor = localStorage.getItem('distributorToken') || location.pathname.startsWith('/distributor')
+      localStorage.removeItem('distributorToken')
+      localStorage.removeItem('distributorData')
 
       if (location.pathname.startsWith('/admin')) location.href = '/admin/login'
-      else if (isPartner) location.href = '/partner'
+      else if (isDistributor) location.href = '/distributor'
       else location.href = '/login'
     }
-    // For 403, do not force logout. Let pages handle access errors gracefully.
     return Promise.reject(err)
   }
 )

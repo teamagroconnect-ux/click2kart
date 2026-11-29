@@ -13,7 +13,7 @@ const COMPONENTS = [
   { id: 'orders', label: 'Orders' },
   { id: 'payment-verification', label: 'Payment Verification' },
   { id: 'coupons', label: 'Coupons' },
-  { id: 'partners', label: 'Partners' },
+  { id: 'distributors', label: 'Distributors' },
   { id: 'customers', label: 'Customers' },
   { id: 'inventory', label: 'Inventory' },
   { id: 'stores', label: 'Stores' },
