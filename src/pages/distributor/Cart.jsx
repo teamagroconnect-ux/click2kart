@@ -99,7 +99,7 @@ export default function DistributorCart() {
         });
         await ensureRazorpayLoaded();
         const rzp = new window.Razorpay({
-          key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_placeholder',
+          key: prep.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_placeholder',
           amount: prep.amountPaise,
           currency: 'INR',
           name: CONFIG.BRAND_NAME || 'Click2Kart',

@@ -11,6 +11,7 @@ export default function PaymentVerification() {
   const [loading, setLoading] = useState(false)
   const [processingId, setProcessingId] = useState(null)
   const [tab, setTab] = useState('pending') // 'pending' | 'history' | 'bank_setup'
+  const [pendingKindFilter, setPendingKindFilter] = useState('ALL') // 'ALL' | 'MANUAL' | 'CASH'
   const [expandedId, setExpandedId] = useState(null)
 
   // Company Bank Details & UPI QR Configuration
@@ -32,7 +33,13 @@ export default function PaymentVerification() {
   const loadPending = async () => {
     setLoading(true)
     try {
-      const { data } = await api.get('/api/orders', { params: { status: 'PENDING_ADMIN_APPROVAL', limit: 100 } })
+      const statusParam =
+        pendingKindFilter === 'MANUAL'
+          ? 'PENDING_ADMIN_APPROVAL'
+          : pendingKindFilter === 'CASH'
+          ? 'PENDING_CASH_APPROVAL'
+          : 'PENDING_ADMIN_APPROVAL,PENDING_CASH_APPROVAL'
+      const { data } = await api.get('/api/orders', { params: { status: statusParam, limit: 100 } })
       setItems(data.items || [])
     } catch (err) {
       notify('Failed to load pending payments', 'error')
@@ -93,7 +100,7 @@ export default function PaymentVerification() {
     if (tab === 'pending') loadPending()
     else if (tab === 'history') loadHistory()
     else if (tab === 'bank_setup') loadBankConfig()
-  }, [tab])
+  }, [tab, pendingKindFilter])
 
   useEffect(() => {
     const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000')
@@ -103,7 +110,7 @@ export default function PaymentVerification() {
     })
 
     socket.on('new_manual_payment', (order) => {
-      notify(`New Manual Payment submitted by ${order.customer.name}`, 'info')
+      notify(`New Manual Payment submitted by ${order?.customer?.name || 'buyer'}`, 'info')
       if (tab === 'pending') loadPending()
       
       try {
@@ -114,32 +121,40 @@ export default function PaymentVerification() {
       }
     })
 
-    return () => socket.disconnect()
-  }, [tab])
+    socket.on('new_offline_order', (order) => {
+      notify(`New Cash / Offline Order placed by ${order?.customer?.name || 'buyer'}`, 'info')
+      if (tab === 'pending') loadPending()
+    })
 
-  const approve = async (id) => {
-    if (!window.confirm('Are you sure you want to approve this payment?')) return
-    setProcessingId(id)
+    return () => socket.disconnect()
+  }, [tab, pendingKindFilter])
+
+  const approve = async (order) => {
+    const isCash = order.status === 'PENDING_CASH_APPROVAL'
+    const label = isCash ? 'cash/offline payment' : 'manual UPI/Bank payment'
+    if (!window.confirm(`Are you sure you want to verify and approve this ${label}?`)) return
+    setProcessingId(order._id)
     try {
-      await api.patch(`/api/orders/${id}/approve-manual`)
+      await api.patch(isCash ? `/api/orders/${order._id}/approve-cash` : `/api/orders/${order._id}/approve-manual`)
       notify('Payment approved successfully', 'success')
       loadPending()
     } catch (err) {
-      notify(err.response?.data?.error || 'Failed to approve payment', 'error')
+      notify(err.response?.data?.message || err.response?.data?.error || 'Failed to approve payment', 'error')
     } finally {
       setProcessingId(null)
     }
   }
 
-  const reject = async (id) => {
-    if (!window.confirm('Are you sure you want to reject this payment?')) return
-    setProcessingId(id)
+  const reject = async (order) => {
+    const isCash = order.status === 'PENDING_CASH_APPROVAL'
+    if (!window.confirm('Are you sure you want to reject this payment and restore stock?')) return
+    setProcessingId(order._id)
     try {
-      await api.patch(`/api/orders/${id}/reject-manual`)
-      notify('Payment rejected', 'warning')
+      await api.patch(isCash ? `/api/orders/${order._id}/reject-cash` : `/api/orders/${order._id}/reject-manual`)
+      notify('Payment rejected & stock restored', 'warning')
       loadPending()
     } catch (err) {
-      notify(err.response?.data?.error || 'Failed to reject payment', 'error')
+      notify(err.response?.data?.message || err.response?.data?.error || 'Failed to reject payment', 'error')
     } finally {
       setProcessingId(null)
     }
@@ -186,12 +201,41 @@ export default function PaymentVerification() {
         />
       ) : (
         <div className="bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm">
+          {tab === 'pending' && (
+            <div className="px-6 py-3 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {[
+                  { id: 'ALL', label: 'All Pending' },
+                  { id: 'MANUAL', label: 'Manual Bank / UPI' },
+                  { id: 'CASH', label: 'Cash / Offline' }
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setPendingKindFilter(f.id)}
+                    className={`px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition ${
+                      pendingKindFilter === f.id
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={loadPending}
+                className="text-xs font-bold text-blue-600 hover:underline"
+              >
+                ↻ Refresh
+              </button>
+            </div>
+          )}
         <div className="overflow-x-auto">
           {tab === 'pending' ? (
             <table className="w-full text-left text-sm border-collapse">
               <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="px-6 py-4">Customer</th>
+                  <th className="px-6 py-4">Buyer / Type</th>
                   <th className="px-6 py-4">Payment Details</th>
                   <th className="px-6 py-4">Order Info</th>
                   <th className="px-6 py-4">Submitted At</th>
@@ -217,18 +261,49 @@ export default function PaymentVerification() {
                         onClick={() => toggleExpand(o._id)}
                       >
                         <td className="px-6 py-4">
-                          <div className="font-bold text-gray-900">{o.customer.name}</div>
-                          <div className="text-[11px] text-gray-400 font-medium tracking-tight">{o.customer.phone}</div>
+                          <div className="font-bold text-gray-900">
+                            {o.orderSource === 'DISTRIBUTOR'
+                              ? (o.distributorBuyer?.businessName || o.distributorBuyer?.name || o.customer?.name)
+                              : o.customer?.name}
+                          </div>
+                          <div className="text-[11px] text-gray-400 font-medium tracking-tight">{o.customer?.phone || o.distributorBuyer?.phone}</div>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {o.orderSource === 'DISTRIBUTOR' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                Distributor Restock PO
+                              </span>
+                            ) : o.fulfillmentType === 'DISTRIBUTOR' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                                Retailer → Distributor
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-gray-100 text-gray-600">
+                                Retailer Order
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-6 py-4">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 text-[10px] font-black uppercase">
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase ${
+                                o.status === 'PENDING_CASH_APPROVAL'
+                                  ? 'bg-purple-50 text-purple-700'
+                                  : 'bg-blue-50 text-blue-600'
+                              }`}>
                                 {o.paymentMethod}
                               </span>
-                              <span className="font-black text-gray-900">₹{o.manualPayment?.amountPaid?.toLocaleString()}</span>
+                              <span className="font-black text-gray-900">
+                                ₹{Number(o.manualPayment?.amountPaid ?? o.totalEstimate ?? 0).toLocaleString()}
+                              </span>
                             </div>
-                            <div className="text-[11px] text-gray-500 font-medium">UTR: <span className="text-gray-900 font-bold">{o.manualPayment?.utr || 'N/A'}</span></div>
+                            <div className="text-[11px] text-gray-500 font-medium">
+                              {o.status === 'PENDING_CASH_APPROVAL' ? (
+                                <span className="text-purple-700 font-bold">Cash Collection Verification</span>
+                              ) : (
+                                <>UTR: <span className="text-gray-900 font-bold">{o.manualPayment?.utr || 'N/A'}</span></>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
@@ -242,7 +317,7 @@ export default function PaymentVerification() {
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-3">
                             <button
-                              onClick={(e) => { e.stopPropagation(); approve(o._id); }}
+                              onClick={(e) => { e.stopPropagation(); approve(o); }}
                               disabled={processingId === o._id}
                               className={`flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all shadow-sm border border-emerald-100 group ${processingId === o._id ? 'opacity-50 cursor-not-allowed' : ''}`}
                               title="Verify & Approve"
@@ -256,7 +331,7 @@ export default function PaymentVerification() {
                               )}
                             </button>
                             <button
-                              onClick={(e) => { e.stopPropagation(); reject(o._id); }}
+                              onClick={(e) => { e.stopPropagation(); reject(o); }}
                               disabled={processingId === o._id}
                               className={`flex items-center justify-center w-10 h-10 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all shadow-sm border border-rose-100 ${processingId === o._id ? 'opacity-50 cursor-not-allowed' : ''}`}
                               title="Reject Payment"

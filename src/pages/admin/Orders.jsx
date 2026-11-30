@@ -128,7 +128,69 @@ export default function Orders(){
         load(page)
       }
     } catch (err) {
-      notify(err.response?.data?.error || 'Failed to create shipment', 'error')
+      notify(err.response?.data?.message || err.response?.data?.error || 'Failed to create shipment', 'error')
+    }
+  }
+
+  const syncSingleOrder = async (id) => {
+    setActionLoading(`${id}-SYNC`)
+    try {
+      const { data } = await api.post(`/api/orders/${id}/delhivery/sync`)
+      notify(
+        data.hasChanged
+          ? `Order synced: ${data.orderStatus} (${data.courierStatus})`
+          : `Delhivery status: ${data.courierStatus || 'Up to date'}`,
+        data.hasChanged ? 'success' : 'info'
+      )
+      load(page)
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Sync failed', 'error')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const downloadDelhiveryLabel = (id) => {
+    const token = localStorage.getItem('token') || ''
+    window.open(`${api.defaults.baseURL}/api/orders/${id}/delhivery/label?token=${encodeURIComponent(token)}`, '_blank')
+  }
+
+  const markDelivered = async (id) => {
+    setActionLoading(`${id}-DELIVER`)
+    try {
+      const { data } = await api.patch(`/api/orders/${id}/deliver`)
+      const extra = data?.order?.distributorStockAdded
+        ? ' & Distributor Inventory Credited!'
+        : data?.order?.splitDetails?.status === 'SETTLED'
+        ? ' & Easy Split Released!'
+        : ''
+      notify(`Order marked Delivered${extra}`, 'success')
+      load(page)
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to mark delivered', 'error')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handlePaymentAction = async (id, action) => {
+    const map = {
+      approveManual: { url: `/api/orders/${id}/approve-manual`, msg: 'Manual payment verified & approved' },
+      rejectManual: { url: `/api/orders/${id}/reject-manual`, msg: 'Manual payment rejected' },
+      approveCash: { url: `/api/orders/${id}/approve-cash`, msg: 'Cash payment confirmed' },
+      rejectCash: { url: `/api/orders/${id}/reject-cash`, msg: 'Cash order rejected' }
+    }
+    const cfg = map[action]
+    if (!cfg) return
+    setActionLoading(`${id}-${action}`)
+    try {
+      await api.patch(cfg.url)
+      notify(cfg.msg, action.startsWith('reject') ? 'warning' : 'success')
+      load(page)
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Payment action failed', 'error')
+    } finally {
+      setActionLoading(null)
     }
   }
 
@@ -231,9 +293,14 @@ export default function Orders(){
               onChange={e => setStatus(e.target.value)}
             >
               <option value="">All Statuses</option>
+              <option value="PENDING_ADMIN_APPROVAL">Pending Manual Verify</option>
+              <option value="PENDING_CASH_APPROVAL">Pending Cash Approval</option>
               <option value="NEW">New</option>
               <option value="CONFIRMED">Confirmed</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="PACKED">Packed</option>
               <option value="SHIPPED">Shipped</option>
+              <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
               <option value="DELIVERED">Delivered</option>
               <option value="FULFILLED">Fulfilled</option>
               <option value="CANCELLED">Cancelled</option>
@@ -339,10 +406,17 @@ export default function Orders(){
                   const isExpanded = expandedId === o._id;
                   const statusColors = {
                     FULFILLED: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                    DELIVERED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    SHIPPED: 'bg-sky-50 text-sky-700 border-sky-200',
+                    OUT_FOR_DELIVERY: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+                    PACKED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                    PROCESSING: 'bg-blue-50 text-blue-700 border-blue-200',
                     CANCELLED: 'bg-red-50 text-red-700 border-red-100',
+                    RETURNED: 'bg-slate-100 text-slate-700 border-slate-200',
                     CONFIRMED: 'bg-blue-50 text-blue-700 border-blue-100',
                     NEW: 'bg-amber-50 text-amber-700 border-amber-100',
-                    PENDING_CASH_APPROVAL: 'bg-purple-50 text-purple-700 border-purple-100'
+                    PENDING_CASH_APPROVAL: 'bg-purple-50 text-purple-700 border-purple-100',
+                    PENDING_ADMIN_APPROVAL: 'bg-amber-100 text-amber-800 border-amber-200'
                   };
                   return (
                     <Fragment key={o._id}>
@@ -531,7 +605,52 @@ export default function Orders(){
                               </div>
                               <div className="space-y-4">
                                 <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400">Payment & Actions</h4>
-                                <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-6">
+                                <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-5">
+                                  {/* Distributor Context Banner */}
+                                  {o.orderSource === 'DISTRIBUTOR' && (
+                                    <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+                                      o.distributorStockAdded
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                        : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+                                    }`}>
+                                      <div>
+                                        <div className="font-black uppercase tracking-wider text-[10px]">
+                                          {o.distributorStockAdded ? '✓ Distributor Inventory Credited' : '📦 Distributor Wholesale Restock PO'}
+                                        </div>
+                                        <div className="text-[11px] opacity-90 mt-0.5">
+                                          {o.distributorStockAdded
+                                            ? 'Purchased items have been synced to this distributor’s read-only inventory.'
+                                            : 'Mark this PO as Delivered or Fulfilled to credit purchased stock to distributor inventory.'}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {o.orderSource === 'RETAILER' && o.fulfillmentType === 'DISTRIBUTOR' && (
+                                    <div className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/70 text-xs space-y-1">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-black text-amber-900 uppercase tracking-wider text-[10px]">
+                                          Distributor Routed Order
+                                        </span>
+                                        {o.splitDetails?.enabled && (
+                                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white border border-amber-300 text-indigo-700">
+                                            Easy Split: {o.splitDetails.status} (₹{Number(o.splitDetails.distributorAmount || 0).toLocaleString()})
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-[11px] text-amber-900">
+                                        Distributor: <span className="font-bold">{o.assignedDistributor?.businessName || o.assignedDistributor?.name || 'Assigned'}</span>
+                                        {o.pickupLocationName ? ` • Pickup Hub: ${o.pickupLocationName}` : ''}
+                                      </div>
+                                      <div className="text-[11px] text-amber-800">
+                                        Retailer Total: ₹{Number(o.totalEstimate || 0).toLocaleString()} • Dist Cost: ₹{Number(o.distributorFinancials?.distributorCostTotal || 0).toLocaleString()} • Margin: ₹{Number(o.distributorFinancials?.distributorMargin || 0).toLocaleString()}
+                                      </div>
+                                      {o.splitDetails?.transferId && (
+                                        <div className="text-[10px] font-mono text-indigo-700">Transfer ID: {o.splitDetails.transferId}</div>
+                                      )}
+                                    </div>
+                                  )}
+
                                   <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-1">
                                       <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Method</div>
@@ -540,7 +659,7 @@ export default function Orders(){
                                         <span className="text-xs font-black text-gray-900">
                                           {o.paymentMethod === 'CREDIT' ? (
                                             <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">Retailer Credit</span>
-                                          ) : o.paymentMethod === 'CASH' ? 'Offline Payment' : o.paymentMethod === 'COD_20' ? 'COD (20% Advance)' : 'Online (Razorpay)'}
+                                          ) : o.paymentMethod === 'CASH' ? 'Cash / Offline' : o.paymentMethod === 'MANUAL' ? 'Manual Bank/UPI' : o.paymentMethod === 'COD_20' ? 'COD (20% Advance)' : 'Online (Razorpay)'}
                                         </span>
                                       </div>
                                     </div>
@@ -552,13 +671,69 @@ export default function Orders(){
                                     </div>
                                   </div>
 
+                                  {/* Pending Manual / Cash Verification Actions directly on Order */}
+                                  {o.status === 'PENDING_ADMIN_APPROVAL' && (
+                                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                                      <div className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                                        Manual Payment Verification Required
+                                      </div>
+                                      <div className="text-xs text-amber-900">
+                                        UTR / Ref: <span className="font-mono font-black">{o.manualPayment?.utr || 'N/A'}</span> • Amount: <span className="font-black">₹{Number(o.manualPayment?.amountPaid ?? o.totalEstimate ?? 0).toLocaleString()}</span>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); handlePaymentAction(o._id, 'approveManual') }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-approveManual` ? 'Verifying…' : '✓ Approve Payment'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); handlePaymentAction(o._id, 'rejectManual') }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-rejectManual` ? 'Rejecting…' : '✕ Reject Payment'}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {o.status === 'PENDING_CASH_APPROVAL' && (
+                                    <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-3">
+                                      <div className="text-xs font-black text-purple-900 uppercase tracking-wider">
+                                        Cash / Offline Approval Required
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); handlePaymentAction(o._id, 'approveCash') }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-approveCash` ? 'Confirming…' : '✓ Confirm Cash Payment'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); handlePaymentAction(o._id, 'rejectCash') }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-rejectCash` ? 'Rejecting…' : '✕ Reject Order'}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
                                   {o.paymentMethod === 'COD_20' && o.paymentStatus === 'PARTIAL' && (
                                     <button 
                                       onClick={(e) => { 
                                         e.stopPropagation(); 
                                         api.patch(`/api/orders/${o._id}/finalize-cod`).then(()=>{ notify('COD finalized & bill generated','success'); load(page) }).catch(()=>notify('Finalize failed','error'))
                                       }}
-                                      className="w-full bg-blue-600 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-blue-500 transition-all transform hover:-translate-y-0.5"
+                                      className="w-full bg-blue-600 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-blue-500 transition-all"
                                     >
                                       Finalize COD & Generate Bill
                                     </button>
@@ -569,11 +744,21 @@ export default function Orders(){
                                     <div className="grid grid-cols-2 gap-2">
                                       {o.status === 'NEW' && (
                                         <button
-                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'CONFIRMED').then(()=>notify('Order confirmed','success')).catch(()=>notify('Failed to confirm','error')) }}
-                                          disabled={actionLoading === `${o._id}-CONFIRMED`}
+                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'CONFIRMED').then(()=>notify('Order confirmed','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to confirm','error')) }}
+                                          disabled={Boolean(actionLoading)}
                                           className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-100 transition-all disabled:opacity-50"
                                         >
                                           {actionLoading === `${o._id}-CONFIRMED` ? 'Confirming...' : 'Confirm Order'}
+                                        </button>
+                                      )}
+
+                                      {o.status === 'CONFIRMED' && (
+                                        <button
+                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'PROCESSING').then(()=>notify('Marked Processing','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to update','error')) }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-100 transition-all disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-PROCESSING` ? 'Updating...' : 'Mark Processing'}
                                         </button>
                                       )}
                                       
@@ -581,35 +766,59 @@ export default function Orders(){
                                         <button
                                           onClick={(e)=>{ 
                                             e.stopPropagation(); 
-                                            setActionLoading(`${o._id}-PACK`);
-                                            api.patch(`/api/orders/${o._id}/pack`).then(()=>{ notify('Marked as Packed','success'); load(page) }).catch(()=>notify('Failed to update','error')).finally(()=>setActionLoading(null)) 
+                                            if (o.status !== 'PACKED') {
+                                              update(o._id, 'PACKED').then(()=>notify('Marked as Packed','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to pack','error'))
+                                            }
                                           }}
-                                          disabled={o.shipping?.status === 'PACKED' || actionLoading === `${o._id}-PACK`}
+                                          disabled={o.status === 'PACKED' || Boolean(actionLoading)}
                                           className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-100 transition-all disabled:opacity-40"
                                         >
-                                          {actionLoading === `${o._id}-PACK` ? 'Packing...' : (o.shipping?.status === 'PACKED' ? 'Already Packed' : 'Mark Packed')}
+                                          {actionLoading === `${o._id}-PACKED` ? 'Packing...' : (o.status === 'PACKED' ? '✓ Packed' : 'Mark Packed')}
                                         </button>
                                       )}
 
-                                      {o.status === 'SHIPPED' && (
+                                      {['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && (
                                         <button
-                                          onClick={(e)=>{ 
-                                            e.stopPropagation(); 
-                                            setActionLoading(`${o._id}-DELIVER`);
-                                            api.patch(`/api/orders/${o._id}/deliver`).then(()=>{ notify('Marked Delivered','success'); load(page) }).catch(()=>notify('Failed to update','error')).finally(()=>setActionLoading(null)) 
-                                          }}
-                                          disabled={actionLoading === `${o._id}-DELIVER`}
-                                          className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-100 transition-all col-span-2 disabled:opacity-50"
+                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'SHIPPED').then(()=>notify('Marked Shipped','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to ship','error')) }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-all disabled:opacity-50"
                                         >
-                                          {actionLoading === `${o._id}-DELIVER` ? 'Delivering...' : 'Mark Delivered'}
+                                          {actionLoading === `${o._id}-SHIPPED` ? 'Updating...' : 'Mark Shipped'}
                                         </button>
                                       )}
 
-                                      {!['DELIVERED', 'CANCELLED', 'FULFILLED', 'RETURNED'].includes(o.status) && (
+                                      {(['NEW', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status) ||
+                                        (o.status === 'FULFILLED' && ((o.orderSource === 'DISTRIBUTOR' && !o.distributorStockAdded) || (o.fulfillmentType === 'DISTRIBUTOR' && o.splitDetails?.status === 'ON_HOLD')))) && (
                                         <button
-                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'CANCELLED').then(()=>notify('Order cancelled','success')).catch(()=>notify('Failed to cancel','error')) }}
-                                          disabled={actionLoading === `${o._id}-CANCELLED`}
-                                          className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-red-50 text-red-600 border-red-100 hover:bg-red-100 transition-all disabled:opacity-50"
+                                          onClick={(e)=>{ e.stopPropagation(); markDelivered(o._id); }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 transition-all col-span-2 shadow-sm disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-DELIVER`
+                                            ? 'Marking Delivered...'
+                                            : o.orderSource === 'DISTRIBUTOR' && !o.distributorStockAdded
+                                            ? '✓ Mark Delivered & Credit Distributor Stock'
+                                            : o.fulfillmentType === 'DISTRIBUTOR' && o.splitDetails?.enabled && o.splitDetails?.status === 'ON_HOLD'
+                                            ? '✓ Mark Delivered & Release Easy Split'
+                                            : '✓ Mark Delivered'}
+                                        </button>
+                                      )}
+
+                                      {o.status === 'DELIVERED' && (
+                                        <button
+                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'FULFILLED').then(()=>notify('Order closed as Fulfilled','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to close order','error')) }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="px-4 py-2 rounded-xl text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-all col-span-2 disabled:opacity-50"
+                                        >
+                                          {actionLoading === `${o._id}-FULFILLED` ? 'Closing...' : 'Mark Fulfilled (Close Order)'}
+                                        </button>
+                                      )}
+
+                                      {!['DELIVERED', 'CANCELLED', 'FULFILLED', 'RETURNED', 'PENDING_ADMIN_APPROVAL', 'PENDING_CASH_APPROVAL'].includes(o.status) && (
+                                        <button
+                                          onClick={(e)=>{ e.stopPropagation(); update(o._id, 'CANCELLED').then(()=>notify('Order cancelled','success')).catch((err)=>notify(err?.response?.data?.message || 'Failed to cancel','error')) }}
+                                          disabled={Boolean(actionLoading)}
+                                          className="px-4 py-2 rounded-xl text-[10px] font-bold border bg-white hover:bg-red-50 text-red-600 border-red-100 hover:bg-red-100 transition-all col-span-2 disabled:opacity-50"
                                         >
                                           {actionLoading === `${o._id}-CANCELLED` ? 'Cancelling...' : 'Cancel Order'}
                                         </button>
@@ -651,6 +860,12 @@ export default function Orders(){
                                         )}
                                       </div>
                                     </div>
+                                    {o.pickupLocationName && (
+                                      <div className="text-[10px] text-gray-500">
+                                        Pickup Hub: <span className="font-bold text-gray-800">{o.pickupLocationName}</span>
+                                        {o.pickupAddress?.pincode ? ` (${o.pickupAddress.city || ''} - ${o.pickupAddress.pincode})` : ''}
+                                      </div>
+                                    )}
                                     
                                     {(o.deliveryChannel === 'LOCAL_DELIVERY' && !o.shipping?.waybill) ? (
                                       <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-100 space-y-2">
@@ -692,35 +907,51 @@ export default function Orders(){
                                         {!o.shipping?.waybill ? (
                                           <button
                                             onClick={(e)=>{ e.stopPropagation(); setActionLoading(`${o._id}-SHIP`); createStandardShipment(o._id).finally(()=>setActionLoading(null)) }}
-                                            disabled={!['CONFIRMED', 'PACKED', 'SHIPPED'].includes(o.status) || actionLoading === `${o._id}-SHIP`}
-                                            className="w-full bg-blue-600 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-blue-500 transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:transform-none"
+                                            disabled={!['CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED'].includes(o.status) || Boolean(actionLoading)}
+                                            className="w-full bg-blue-600 text-white py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:bg-blue-500 transition-all disabled:opacity-40"
                                           >
                                             {actionLoading === `${o._id}-SHIP` ? '🚀 Creating Shipment...' : '🚀 Create Express Shipment'}
                                           </button>
                                         ) : (
-                                          <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-between">
+                                          <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100 flex flex-wrap items-center justify-between gap-2">
                                             <div>
                                               <div className="text-[8px] font-black text-blue-400 uppercase tracking-widest">Waybill</div>
                                               <div className="text-sm font-black text-blue-700">{o.shipping.waybill}</div>
+                                              <div className="text-[10px] font-bold text-blue-600">{o.shipping.status || 'Manifested'}</div>
                                             </div>
-                                            {(o.shipping.waybill || o.shipping.trackingUrl) && (
-                                              <a
-                                                href={o.shipping.waybill ? `https://www.delhivery.com/track/package/${encodeURIComponent(o.shipping.waybill)}` : (o.shipping.trackingUrl || '').replace('track.delhivery.com', 'www.delhivery.com')}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="px-5 py-2 bg-blue-600 text-white text-[10px] font-black uppercase rounded-xl shadow-md hover:bg-blue-500 transition-all"
+                                            <div className="flex flex-wrap items-center gap-2">
+                                              <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); downloadDelhiveryLabel(o._id); }}
+                                                className="px-3 py-2 bg-gray-900 text-white text-[10px] font-black uppercase rounded-xl hover:bg-gray-800 transition-all"
                                               >
-                                                Track Order
-                                              </a>
-                                            )}
+                                                Label PDF
+                                              </button>
+                                              {!['DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED'].includes(o.status) && (
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => { e.stopPropagation(); syncSingleOrder(o._id); }}
+                                                  disabled={Boolean(actionLoading)}
+                                                  className="px-3 py-2 bg-white border border-blue-200 text-blue-700 text-[10px] font-black uppercase rounded-xl hover:bg-blue-100 transition-all disabled:opacity-50"
+                                                >
+                                                  {actionLoading === `${o._id}-SYNC` ? 'Syncing…' : 'Sync'}
+                                                </button>
+                                              )}
+                                              {(o.shipping.waybill || o.shipping.trackingUrl) && (
+                                                <a
+                                                  href={o.shipping.waybill ? `https://www.delhivery.com/track/package/${encodeURIComponent(o.shipping.waybill)}` : (o.shipping.trackingUrl || '').replace('track.delhivery.com', 'www.delhivery.com')}
+                                                  target="_blank"
+                                                  rel="noreferrer"
+                                                  className="px-4 py-2 bg-blue-600 text-white text-[10px] font-black uppercase rounded-xl shadow-md hover:bg-blue-500 transition-all"
+                                                >
+                                                  Track
+                                                </a>
+                                              )}
+                                            </div>
                                           </div>
                                         )}
                                       </div>
                                     )}
-                                  </div>
-
-                                  <div className="pt-4 border-t border-gray-100">
-                                    {/* User notes removed from main orders page as per request */}
                                   </div>
                                 </div>
                               </div>

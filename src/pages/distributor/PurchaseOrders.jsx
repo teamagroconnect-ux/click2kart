@@ -84,9 +84,15 @@ export default function DistributorPurchaseOrders() {
             <div key={po._id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 pb-4">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-black text-gray-900 font-mono">PO #{String(po._id).slice(-6).toUpperCase()}</span>
-                    <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 uppercase">
+                    <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase ${
+                      ['DELIVERED', 'FULFILLED'].includes(po.status)
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : ['PENDING_CASH_APPROVAL', 'PENDING_ADMIN_APPROVAL'].includes(po.status)
+                        ? 'bg-purple-50 text-purple-700'
+                        : 'bg-indigo-50 text-indigo-700'
+                    }`}>
                       {po.status}
                     </span>
                     <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase ${
@@ -99,21 +105,39 @@ export default function DistributorPurchaseOrders() {
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
                     {new Date(po.createdAt).toLocaleString()} • Payment: <span className="font-bold">{po.paymentMethod} ({po.paymentStatus})</span>
+                    {po.manualPayment?.utr ? ` • UTR: ${po.manualPayment.utr}` : ''}
                   </div>
+                  {po.shipping?.waybill && (
+                    <div className="mt-1 flex items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                        AWB: {po.shipping.waybill}
+                      </span>
+                      {po.shipping.trackingUrl && (
+                        <a
+                          href={po.shipping.trackingUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-indigo-600 hover:underline"
+                        >
+                          Track ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="text-right">
                   <div className="text-xl font-black text-gray-900">₹{Number(po.totalEstimate || 0).toLocaleString()}</div>
-                  {po.bill && (
+                  {(po.billId || po.bill) && (
                     <div className="flex gap-2 justify-end mt-2">
                       <button
-                        onClick={() => downloadInvoice(po.bill, 'pdf')}
+                        onClick={() => downloadInvoice(po.billId || po.bill, 'pdf')}
                         className="text-xs font-bold px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700"
                       >
                         Download PDF
                       </button>
                       <button
-                        onClick={() => downloadInvoice(po.bill, 'html')}
+                        onClick={() => downloadInvoice(po.billId || po.bill, 'html')}
                         className="text-xs font-bold px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700"
                       >
                         View Invoice
