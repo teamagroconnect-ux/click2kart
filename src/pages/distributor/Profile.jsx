@@ -135,6 +135,13 @@ export default function DistributorProfile() {
     accountHolder: '', accountNumber: '', ifscCode: '', bankName: '', branch: '',
     accountType: 'CURRENT', upiId: '', splitPayoutEnabled: true
   });
+  const [pickupForm, setPickupForm] = useState({
+    delhiveryPickupLocation: '',
+    pickupName: '',
+    pickupPhone: '',
+    pickupAddress: { line1: '', line2: '', city: '', state: '', pincode: '' },
+    currentPassword: ''
+  });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPassword, setChangingPassword] = useState(false);
   const [otpMode, setOtpMode] = useState(false);
@@ -182,6 +189,19 @@ export default function DistributorProfile() {
         accountType: data.bankAccount?.accountType || 'CURRENT',
         upiId: data.upiId || '',
         splitPayoutEnabled: data.splitPayoutEnabled !== false
+      });
+      setPickupForm({
+        delhiveryPickupLocation: data.delhiveryPickupLocation || '',
+        pickupName: data.pickupName || data.businessName || data.name || '',
+        pickupPhone: data.pickupPhone || data.phone || '',
+        pickupAddress: {
+          line1: data.pickupAddress?.line1 || data.address || '',
+          line2: data.pickupAddress?.line2 || '',
+          city: data.pickupAddress?.city || data.city || '',
+          state: data.pickupAddress?.state || data.state || '',
+          pincode: data.pickupAddress?.pincode || data.pincode || ''
+        },
+        currentPassword: ''
       });
     } catch {
       notify('Failed to load profile', 'error');
@@ -281,6 +301,31 @@ export default function DistributorProfile() {
     }
   };
 
+  const handleSavePickup = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { data } = await api.put('/api/distributor/profile', {
+        delhiveryPickupLocation: pickupForm.delhiveryPickupLocation,
+        pickupName: pickupForm.pickupName,
+        pickupPhone: pickupForm.pickupPhone,
+        pickupAddress: pickupForm.pickupAddress,
+        ...(pickupForm.currentPassword ? { currentPassword: pickupForm.currentPassword } : {})
+      });
+      setDistributor((prev) => ({ ...prev, ...data }));
+      setPickupForm((prev) => ({ ...prev, currentPassword: '' }));
+      if (data.pickupPendingApproval) {
+        notify(data.pickupMessage || 'Pickup change submitted for admin approval!', 'info');
+      } else {
+        notify('Pickup warehouse activated & synced with Delhivery!', 'success');
+      }
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to save pickup location', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (passwordForm.newPassword !== passwordForm.confirmPassword) return notify('Passwords do not match', 'error');
@@ -345,6 +390,7 @@ export default function DistributorProfile() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'profile', label: 'Details' },
+            { id: 'pickup', label: 'Pickup Location' },
             { id: 'idcard', label: 'ID Card' },
             { id: 'bank', label: 'Bank & Easy Split' },
             { id: 'security', label: 'Password' }
@@ -446,6 +492,163 @@ export default function DistributorProfile() {
             {saving ? 'Saving…' : 'Save Profile'}
           </button>
         </form>
+      )}
+
+      {tab === 'pickup' && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-3xl">
+          <div className="px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-gray-900">Warehouse & Delhivery Pickup Location</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Orders routed to your inventory will be picked up by Delhivery directly from this warehouse address.
+              </p>
+            </div>
+            <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
+              distributor?.pickupAddressStatus === 'ACTIVE'
+                ? 'bg-emerald-100 text-emerald-700'
+                : distributor?.pickupAddressStatus === 'PENDING_APPROVAL'
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-gray-100 text-gray-600'
+            }`}>
+              {distributor?.pickupAddressStatus || 'NOT_SET'}
+            </span>
+          </div>
+
+          {distributor?.pickupAddressStatus === 'PENDING_APPROVAL' && (
+            <div className="mx-6 mt-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+              <div className="font-black text-sm text-amber-900">⏳ Pickup Address Change Pending Admin Approval</div>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Your requested pickup update is under review. Your current active warehouse remains operational until Admin approves.
+              </p>
+              {distributor?.pendingPickupAddress && (
+                <div className="p-3 bg-white/90 rounded-xl border border-amber-200 text-xs text-amber-950">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1">Requested Location</div>
+                  <div className="font-bold">
+                    {distributor.pendingPickupAddress.pickupName || pickupForm.pickupName} ({distributor.pendingPickupAddress.pickupPhone || pickupForm.pickupPhone})
+                  </div>
+                  <div>
+                    {distributor.pendingPickupAddress.line1}
+                    {distributor.pendingPickupAddress.line2 ? `, ${distributor.pendingPickupAddress.line2}` : ''}, {distributor.pendingPickupAddress.city}, {distributor.pendingPickupAddress.state} - {distributor.pendingPickupAddress.pincode}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!(distributor?.pickupAddress?.line1 && distributor?.pickupAddress?.pincode) ? (
+            <div className="mx-6 mt-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+              <span className="font-black">⚡ Instant Activation:</span> Your first warehouse pickup location activates immediately and registers directly with Delhivery.
+            </div>
+          ) : (
+            <div className="mx-6 mt-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800">
+              <span className="font-black">🛡️ Protected Warehouse:</span> Updating an existing active pickup address requires your account password and Admin approval.
+            </div>
+          )}
+
+          <form onSubmit={handleSavePickup} className="p-6 space-y-4">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <Field label="Delhivery Registered Warehouse Name (Optional — Auto-generated if blank)">
+                  <input
+                    value={pickupForm.delhiveryPickupLocation}
+                    onChange={(e) => setPickupForm({ ...pickupForm, delhiveryPickupLocation: e.target.value })}
+                    className={inputCls}
+                    placeholder="e.g., C2K_CUTTACK_HUB"
+                  />
+                </Field>
+              </div>
+              <Field label="Warehouse / Pickup Contact Name">
+                <input
+                  value={pickupForm.pickupName}
+                  onChange={(e) => setPickupForm({ ...pickupForm, pickupName: e.target.value })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="Pickup Phone (10 digits)">
+                <input
+                  value={pickupForm.pickupPhone}
+                  onChange={(e) => setPickupForm({ ...pickupForm, pickupPhone: e.target.value })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <div className="md:col-span-2">
+                <Field label="Address Line 1">
+                  <input
+                    value={pickupForm.pickupAddress.line1}
+                    onChange={(e) => setPickupForm({ ...pickupForm, pickupAddress: { ...pickupForm.pickupAddress, line1: e.target.value } })}
+                    className={inputCls}
+                    required
+                  />
+                </Field>
+              </div>
+              <div className="md:col-span-2">
+                <Field label="Address Line 2 (Landmark / Area)">
+                  <input
+                    value={pickupForm.pickupAddress.line2}
+                    onChange={(e) => setPickupForm({ ...pickupForm, pickupAddress: { ...pickupForm.pickupAddress, line2: e.target.value } })}
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <Field label="City">
+                <input
+                  value={pickupForm.pickupAddress.city}
+                  onChange={(e) => setPickupForm({ ...pickupForm, pickupAddress: { ...pickupForm.pickupAddress, city: e.target.value } })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              <Field label="State">
+                <select
+                  value={pickupForm.pickupAddress.state}
+                  onChange={(e) => setPickupForm({ ...pickupForm, pickupAddress: { ...pickupForm.pickupAddress, state: e.target.value } })}
+                  className={inputCls}
+                  required
+                >
+                  <option value="">Select State</option>
+                  {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </Field>
+              <Field label="Pincode">
+                <input
+                  maxLength={6}
+                  value={pickupForm.pickupAddress.pincode}
+                  onChange={(e) => setPickupForm({ ...pickupForm, pickupAddress: { ...pickupForm.pickupAddress, pincode: e.target.value } })}
+                  className={inputCls}
+                  required
+                />
+              </Field>
+              {Boolean(distributor?.pickupAddress?.line1 && distributor?.pickupAddress?.pincode) && (
+                <div className="md:col-span-2">
+                  <Field label="Confirm Your Password (Required to Modify Active Pickup)">
+                    <input
+                      type="password"
+                      value={pickupForm.currentPassword}
+                      onChange={(e) => setPickupForm({ ...pickupForm, currentPassword: e.target.value })}
+                      className={inputCls}
+                      placeholder="Enter your account password"
+                      required
+                    />
+                  </Field>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-black uppercase tracking-wider shadow-lg disabled:opacity-50"
+            >
+              {saving
+                ? 'Saving…'
+                : distributor?.pickupAddress?.line1 && distributor?.pickupAddress?.pincode
+                ? 'Submit Pickup Update for Approval'
+                : 'Save & Activate Pickup Location'}
+            </button>
+          </form>
+        </div>
       )}
 
       {tab === 'bank' && (

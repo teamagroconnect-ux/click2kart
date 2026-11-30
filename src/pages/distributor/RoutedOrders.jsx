@@ -9,6 +9,7 @@ export default function DistributorRoutedOrders() {
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [updatingId, setUpdatingId] = useState('');
+  const [syncingAll, setSyncingAll] = useState(false);
 
   useEffect(() => {
     loadOrders();
@@ -29,7 +30,7 @@ export default function DistributorRoutedOrders() {
   };
 
   const updatePackStatus = async (orderId, nextStatus) => {
-    setUpdatingId(orderId);
+    setUpdatingId(`${orderId}-pack`);
     try {
       const { data } = await api.patch(`/api/distributor/routed-orders/${orderId}/pack-status`, { status: nextStatus });
       setOrders((prev) => prev.map((o) => (o._id === orderId ? data : o)));
@@ -38,6 +39,60 @@ export default function DistributorRoutedOrders() {
       notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to update pack status', 'error');
     } finally {
       setUpdatingId('');
+    }
+  };
+
+  const createShipment = async (orderId) => {
+    setUpdatingId(`${orderId}-ship`);
+    try {
+      const { data } = await api.post(`/api/distributor/routed-orders/${orderId}/shipment/create`);
+      if (data.order) {
+        setOrders((prev) => prev.map((o) => (o._id === orderId ? data.order : o)));
+      } else {
+        await loadOrders();
+      }
+      notify(`Delhivery shipment created! Waybill: ${data.waybill}`, 'success');
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to create Delhivery shipment', 'error');
+    } finally {
+      setUpdatingId('');
+    }
+  };
+
+  const downloadLabel = (orderId) => {
+    const token = localStorage.getItem('distributorToken') || '';
+    window.open(`${api.defaults.baseURL}/api/distributor/routed-orders/${orderId}/shipment/label?token=${encodeURIComponent(token)}`, '_blank');
+  };
+
+  const syncTracking = async (orderId) => {
+    setUpdatingId(`${orderId}-sync`);
+    try {
+      const { data } = await api.post(`/api/distributor/routed-orders/${orderId}/shipment/sync`);
+      if (data.order) {
+        setOrders((prev) => prev.map((o) => (o._id === orderId ? data.order : o)));
+      }
+      if (data.hasChanged) {
+        notify(`Updated to ${data.orderStatus} (${data.courierStatus})`, 'success');
+      } else {
+        notify(`Delhivery status: ${data.courierStatus || 'Up to date'}`, 'info');
+      }
+    } catch (err) {
+      notify(err?.response?.data?.message || 'Failed to sync tracking', 'error');
+    } finally {
+      setUpdatingId('');
+    }
+  };
+
+  const syncAllTracking = async () => {
+    setSyncingAll(true);
+    try {
+      const { data } = await api.post('/api/distributor/routed-orders/sync-all');
+      await loadOrders();
+      notify(`Synced ${data.totalOrders} shipped orders (${data.updatedCount} updated).`, 'success');
+    } catch (err) {
+      notify(err?.response?.data?.message || 'Bulk tracking sync failed', 'error');
+    } finally {
+      setSyncingAll(false);
     }
   };
 
@@ -55,22 +110,32 @@ export default function DistributorRoutedOrders() {
         <div>
           <h1 className="text-3xl font-black text-gray-900 mb-1">Routed Retailer Orders</h1>
           <p className="text-sm text-gray-500">
-            Retailer orders matched against your available stock. Mark orders as Processing / Packed — Admin handles payment verification & shipping.
+            Pack orders, dispatch via Delhivery from your Pickup Warehouse, print shipping labels, and sync live delivery tracking.
           </p>
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-none"
-        >
-          <option value="">All Statuses</option>
-          <option value="CONFIRMED">Confirmed (Ready to Pack)</option>
-          <option value="PROCESSING">Processing</option>
-          <option value="PACKED">Packed</option>
-          <option value="SHIPPED">Shipped</option>
-          <option value="DELIVERED">Delivered</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={syncAllTracking}
+            disabled={syncingAll}
+            className="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black uppercase tracking-wider hover:bg-indigo-100 disabled:opacity-50"
+          >
+            {syncingAll ? 'Syncing…' : 'Sync All Tracking'}
+          </button>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-none"
+          >
+            <option value="">All Statuses</option>
+            <option value="CONFIRMED">Confirmed (Ready to Pack)</option>
+            <option value="PROCESSING">Processing</option>
+            <option value="PACKED">Packed</option>
+            <option value="SHIPPED">Shipped</option>
+            <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
+            <option value="DELIVERED">Delivered</option>
+          </select>
+        </div>
       </div>
 
       {orders.length === 0 ? (
@@ -86,6 +151,11 @@ export default function DistributorRoutedOrders() {
             const distCost = Number(order.distributorFinancials?.distributorCostTotal || 0);
             const canProcess = order.status === 'CONFIRMED';
             const canPack = ['CONFIRMED', 'PROCESSING'].includes(order.status);
+            const hasWaybill = Boolean(order.shipping?.waybill);
+            const canCreateShipment =
+              !hasWaybill &&
+              order.deliveryChannel !== 'LOCAL_DELIVERY' &&
+              ['CONFIRMED', 'PROCESSING', 'PACKED'].includes(order.status);
 
             return (
               <div key={order._id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
@@ -96,11 +166,13 @@ export default function DistributorRoutedOrders() {
                         Order #{String(order._id).slice(-6).toUpperCase()}
                       </span>
                       <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase ${
-                        order.status === 'PACKED'
+                        order.status === 'DELIVERED' || order.status === 'FULFILLED'
                           ? 'bg-emerald-50 text-emerald-700'
+                          : order.status === 'PACKED' || order.status === 'SHIPPED'
+                          ? 'bg-indigo-50 text-indigo-700'
                           : order.status === 'PROCESSING'
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'bg-amber-50 text-amber-700'
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'bg-amber-50 text-amber-700'
                       }`}>
                         {order.status}
                       </span>
@@ -125,11 +197,32 @@ export default function DistributorRoutedOrders() {
                     </div>
                     <div className="text-xs text-gray-600 mt-1">
                       Retailer: <span className="font-bold text-gray-900">{order.customer?.name || 'Retailer'}</span>
-                      {order.shippingAddress?.city ? ` • ${order.shippingAddress.city}, ${order.shippingAddress.state}` : ''}
+                      {order.shippingAddress?.city ? ` • ${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode || ''}` : ''}
                     </div>
                     <div className="text-[11px] text-gray-400 mt-0.5">
                       {new Date(order.createdAt).toLocaleString()} • Payment: {order.paymentMethod} ({order.paymentStatus})
+                      {order.pickupLocationName ? ` • Pickup: ${order.pickupLocationName}` : ''}
                     </div>
+                    {hasWaybill && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 font-mono font-bold text-slate-800">
+                          Delhivery AWB: {order.shipping.waybill}
+                        </span>
+                        <span className="text-[11px] font-bold text-indigo-600">
+                          {order.shipping.status || 'In Transit'}
+                        </span>
+                        {order.shipping.trackingUrl && (
+                          <a
+                            href={order.shipping.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-bold text-indigo-600 hover:underline"
+                          >
+                            Track Parcel ↗
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-right space-y-1">
@@ -156,26 +249,54 @@ export default function DistributorRoutedOrders() {
                   ))}
                 </div>
 
-                {canPack && (
-                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                    {canProcess && (
-                      <button
-                        disabled={updatingId === order._id}
-                        onClick={() => updatePackStatus(order._id, 'PROCESSING')}
-                        className="px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-black uppercase transition-all disabled:opacity-50"
-                      >
-                        Mark Processing
-                      </button>
-                    )}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                  {canPack && canProcess && (
                     <button
-                      disabled={updatingId === order._id}
+                      disabled={Boolean(updatingId)}
+                      onClick={() => updatePackStatus(order._id, 'PROCESSING')}
+                      className="px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-black uppercase transition-all disabled:opacity-50"
+                    >
+                      {updatingId === `${order._id}-pack` ? 'Updating…' : 'Mark Processing'}
+                    </button>
+                  )}
+                  {canPack && (
+                    <button
+                      disabled={Boolean(updatingId)}
                       onClick={() => updatePackStatus(order._id, 'PACKED')}
+                      className="px-4 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-xs font-black uppercase transition-all disabled:opacity-50"
+                    >
+                      Mark Packed ✓
+                    </button>
+                  )}
+                  {canCreateShipment && (
+                    <button
+                      disabled={Boolean(updatingId)}
+                      onClick={() => createShipment(order._id)}
                       className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-black uppercase shadow-md hover:shadow-lg transition-all disabled:opacity-50"
                     >
-                      {updatingId === order._id ? 'Updating…' : 'Mark Packed ✓'}
+                      {updatingId === `${order._id}-ship` ? 'Creating AWB…' : 'Dispatch via Delhivery'}
                     </button>
-                  </div>
-                )}
+                  )}
+                  {hasWaybill && (
+                    <>
+                      <button
+                        onClick={() => downloadLabel(order._id)}
+                        className="px-4 py-2 rounded-xl bg-gray-900 text-white hover:bg-gray-800 text-xs font-black uppercase transition-all"
+                      >
+                        Download Label (PDF)
+                      </button>
+                      {!['DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED'].includes(order.status) && (
+                        <button
+                          disabled={Boolean(updatingId)}
+                          onClick={() => syncTracking(order._id)}
+                          className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-black uppercase transition-all disabled:opacity-50"
+                        >
+                          {updatingId === `${order._id}-sync` ? 'Syncing…' : 'Sync Tracking'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             );
           })}

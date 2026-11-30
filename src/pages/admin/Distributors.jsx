@@ -27,6 +27,10 @@ export default function Distributors() {
   const [deductNote, setDeductNote] = useState('');
   const [deducting, setDeducting] = useState(false);
 
+  // Review Pickup Approval modal
+  const [reviewingPickupDist, setReviewingPickupDist] = useState(null);
+  const [pickupActionLoading, setPickupActionLoading] = useState(false);
+
   // Create / Edit modal
   const [showAdd, setShowAdd] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -131,6 +135,34 @@ export default function Distributors() {
       notify(err?.response?.data?.message || 'Deduction failed', 'error');
     } finally {
       setDeducting(false);
+    }
+  };
+
+  const handleApprovePickup = async (distId) => {
+    setPickupActionLoading(true);
+    try {
+      const { data } = await api.put(`/api/distributor-accounts/${distId}/approve-pickup`);
+      notify(data?.message || 'Pickup location approved & activated!', 'success');
+      setReviewingPickupDist(null);
+      await loadAll();
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to approve pickup location', 'error');
+    } finally {
+      setPickupActionLoading(false);
+    }
+  };
+
+  const handleRejectPickup = async (distId) => {
+    setPickupActionLoading(true);
+    try {
+      const { data } = await api.put(`/api/distributor-accounts/${distId}/reject-pickup`);
+      notify(data?.message || 'Pickup address change rejected', 'info');
+      setReviewingPickupDist(null);
+      await loadAll();
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.response?.data?.error || 'Failed to reject pickup request', 'error');
+    } finally {
+      setPickupActionLoading(false);
     }
   };
 
@@ -346,8 +378,28 @@ export default function Distributors() {
                           RZP: {d.razorpayAccountStatus || 'NOT_CREATED'}
                         </span>
                       </div>
+                      {d.pickupAddressStatus === 'PENDING_APPROVAL' && (
+                        <div>
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-800">
+                            ⏳ Pickup Change Pending
+                          </span>
+                        </div>
+                      )}
+                      {d.pickupAddressStatus === 'ACTIVE' && d.pickupAddress?.city && (
+                        <div className="text-[10px] text-gray-400">
+                          Pickup: {d.pickupAddress.city} ({d.pickupAddress.pincode})
+                        </div>
+                      )}
                     </td>
                     <td className="py-4 px-5 text-right space-x-2 whitespace-nowrap">
+                      {d.pickupAddressStatus === 'PENDING_APPROVAL' && (
+                        <button
+                          onClick={() => setReviewingPickupDist(d)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black hover:bg-amber-600"
+                        >
+                          Review Pickup
+                        </button>
+                      )}
                       <button
                         onClick={() => openView(d)}
                         className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-black hover:bg-indigo-100"
@@ -953,6 +1005,68 @@ export default function Distributors() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Review Pickup Location Modal */}
+      {reviewingPickupDist && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-lg font-black text-gray-900">Review Pickup Location Request</h3>
+                <div className="text-xs text-gray-500">{reviewingPickupDist.businessName || reviewingPickupDist.name}</div>
+              </div>
+              <button onClick={() => setReviewingPickupDist(null)} className="text-gray-400 hover:text-gray-700">✕</button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 space-y-1">
+                <div className="text-[10px] font-black uppercase tracking-wider text-gray-400">Current Active Pickup</div>
+                <div className="font-bold text-gray-900">{reviewingPickupDist.pickupName || reviewingPickupDist.businessName || reviewingPickupDist.name}</div>
+                <div className="text-gray-600">{reviewingPickupDist.pickupAddress?.line1 || '—'}</div>
+                {reviewingPickupDist.pickupAddress?.line2 && <div className="text-gray-600">{reviewingPickupDist.pickupAddress.line2}</div>}
+                <div className="text-gray-600">
+                  {reviewingPickupDist.pickupAddress?.city}, {reviewingPickupDist.pickupAddress?.state} - {reviewingPickupDist.pickupAddress?.pincode}
+                </div>
+                {reviewingPickupDist.delhiveryPickupLocation && (
+                  <div className="text-[11px] font-mono text-gray-500 pt-1">WH: {reviewingPickupDist.delhiveryPickupLocation}</div>
+                )}
+              </div>
+
+              <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-200 space-y-1">
+                <div className="text-[10px] font-black uppercase tracking-wider text-amber-700">Requested New Pickup</div>
+                <div className="font-bold text-amber-950">{reviewingPickupDist.pendingPickupAddress?.pickupName || reviewingPickupDist.pickupName || '—'}</div>
+                <div className="text-amber-900">{reviewingPickupDist.pendingPickupAddress?.line1 || '—'}</div>
+                {reviewingPickupDist.pendingPickupAddress?.line2 && <div className="text-amber-900">{reviewingPickupDist.pendingPickupAddress.line2}</div>}
+                <div className="text-amber-900">
+                  {reviewingPickupDist.pendingPickupAddress?.city}, {reviewingPickupDist.pendingPickupAddress?.state} - {reviewingPickupDist.pendingPickupAddress?.pincode}
+                </div>
+                {reviewingPickupDist.pendingPickupAddress?.delhiveryPickupLocation && (
+                  <div className="text-[11px] font-mono text-amber-800 pt-1">WH: {reviewingPickupDist.pendingPickupAddress.delhiveryPickupLocation}</div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={pickupActionLoading}
+                onClick={() => handleRejectPickup(reviewingPickupDist._id)}
+                className="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-black hover:bg-rose-100 disabled:opacity-50"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                disabled={pickupActionLoading}
+                onClick={() => handleApprovePickup(reviewingPickupDist._id)}
+                className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {pickupActionLoading ? 'Approving…' : 'Approve & Sync Delhivery'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
