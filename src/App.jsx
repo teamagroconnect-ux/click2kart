@@ -88,6 +88,7 @@ export default function App() {
         <Route path="retailers" element={<Retailers />} />
         <Route path="retailers/:id" element={<RetailerDetail />} />
         <Route path="kyc-verification" element={<KycVerification />} />
+        <Route path="deletion-requests" element={<DeletionRequests />} />
         <Route path="credit-management" element={<CreditManagement />} />
         <Route path="customers" element={<Customers />} />
               <Route path="customers/:id" element={<CustomerDetail />} />
